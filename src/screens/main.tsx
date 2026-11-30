@@ -1,0 +1,463 @@
+import { useState } from 'react';
+import { Alert, Image, Linking, Platform, Pressable, ScrollView, Switch, View } from 'react-native';
+import { router, useLocalSearchParams } from 'expo-router';
+import { useTranslation } from 'react-i18next';
+import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
+import { api, unwrap, firstFieldError, type EncounterSummary } from '../api/client';
+import { downloadAndShare } from '../download';
+import { useAuth, useMe } from '../auth/AuthContext';
+import { cache } from '../offline/db';
+import { Button, Card, Empty, ErrorText, Field, H1, Loader, Pill, Screen, StatusPill, Sub, T, TriagePill, colors, fmtDateTime, timeAgo } from '../ui';
+import { LanguageRow } from './auth';
+
+const errAlert = (e: Error) => Alert.alert('', firstFieldError(e) ?? e.message);
+
+/** Fetch with an offline fallback to the last cached copy. */
+function useCached<T>(key: string[], fn: () => Promise<T>, enabled = true) {
+  return useQuery({
+    queryKey: key,
+    enabled,
+    queryFn: async () => {
+      try { const v = await fn(); void cache.set(key.join(':'), v); return v; } catch (e) {
+        const c = await cache.get<T>(key.join(':'));
+        if (c) return c;
+        throw e;
+      }
+    },
+  });
+}
+
+function EncounterRow({ e, asDoctor }: { e: EncounterSummary; asDoctor?: boolean }) {
+  return (
+    <Pressable onPress={() => router.push(`/consultation/${e.id}`)} style={{ paddingVertical: 12, borderBottomWidth: 1, borderColor: colors.line, flexDirection: 'row', gap: 10 }}>
+      <View style={{ flex: 1 }}>
+        <T weight="bold" numberOfLines={1}>{asDoctor ? `${e.patient.firstName} ${e.patient.lastName}` : e.title}</T>
+        <T size={13} color={colors.muted} numberOfLines={1}>{e.chiefComplaint ?? '—'}</T>
+        <T size={11} color={colors.muted}>{timeAgo(e.lastMessageAt ?? e.createdAt)}</T>
+      </View>
+      <View style={{ gap: 4, alignItems: 'flex-end' }}><StatusPill status={e.status} /><TriagePill level={e.triageLevel} /></View>
+    </Pressable>
+  );
+}
+
+// ─── Home (role-specific) ──────────────────────────────────────────────────
+
+export function Home() {
+  const me = useMe();
+  if (me.role === 'PATIENT') return <PatientHome />;
+  if (me.role === 'DOCTOR') return <DoctorHome />;
+  if (me.role === 'PLATFORM_ADMIN') return <AdminHome />;
+  return <HospitalHome />;
+}
+
+function PatientHome() {
+  const me = useMe();
+  const { t, i18n } = useTranslation();
+  const list = useCached(['encounters', 'recent'], async () => unwrap(await api.GET('/api/v1/encounters', { params: { query: { page: 1, pageSize: 5 } } })));
+  const start = useMutation({
+    mutationFn: async () => unwrap(await api.POST('/api/v1/encounters', { body: { channel: 'MOBILE', language: i18n.language as 'en' } })),
+    onSuccess: (e) => router.push(`/consultation/${e.id}`),
+    onError: errAlert,
+  });
+  return (
+    <Screen>
+      <T weight="bold" size={22}>{t('patient.greeting', { name: me.firstName })}</T>
+      <T color={colors.muted} style={{ marginBottom: 16 }}>{t('patient.howAreYou')}</T>
+      <Card style={{ flexDirection: 'row', alignItems: 'center', gap: 10, marginBottom: 24 }}>
+        <View style={{ flex: 1 }}>
+          <T weight="bold" size={20}>{t('patient.healthCheck')}</T>
+          <T size={14} color={colors.muted} style={{ marginBottom: 12 }}>{t('patient.healthCheckDesc')}</T>
+          <Button title={`${t('patient.startNow')} ✦`} loading={start.isPending} onPress={() => start.mutate()} style={{ alignSelf: 'flex-start' }} />
+        </View>
+        <Image source={require('../../assets/humanhealth.png')} style={{ width: 90, height: 90 }} resizeMode="contain" />
+      </Card>
+      <T weight="bold" size={18} style={{ marginBottom: 6 }}>{t('patient.latest')}</T>
+      {list.isLoading ? <Loader /> : !list.data?.length ? <Empty text={t('patient.noActivity')} /> : list.data.map((e) => <EncounterRow key={e.id} e={e} />)}
+      <T size={12} color={colors.muted} style={{ marginTop: 24, textAlign: 'center' }}>{t('common.emergencyLine')}</T>
+    </Screen>
+  );
+}
+
+function DoctorHome() {
+  const me = useMe();
+  const { reloadUser } = useAuth();
+  const qc = useQueryClient();
+  const queue = useQuery({ queryKey: ['queue'], queryFn: async () => unwrap(await api.GET('/api/v1/clinical/queue')), refetchInterval: 30_000 });
+  const mine = useCached(['encounters', 'open'], async () => unwrap(await api.GET('/api/v1/encounters', { params: { query: { page: 1, pageSize: 20, active: true } } })));
+  const duty = useMutation({ mutationFn: async (onDuty: boolean) => unwrap(await api.POST('/api/v1/doctors/me/duty', { body: { onDuty } })), onSuccess: () => void reloadUser(), onError: errAlert });
+  const accept = useMutation({ mutationFn: async (id: string) => unwrap(await api.POST('/api/v1/clinical/encounters/{id}/accept', { params: { path: { id } } })), onSuccess: (_r, id) => { void qc.invalidateQueries({ queryKey: ['queue'] }); router.push(`/consultation/${id}`); }, onError: errAlert });
+  const verified = me.doctor?.verificationStatus === 'VERIFIED';
+  return (
+    <Screen>
+      <H1>Hi, Dr {me.lastName}</H1>
+      {verified ? (
+        <View style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', marginBottom: 20 }}>
+          <T color={colors.muted}>{me.doctor?.onDuty ? 'On duty — receiving new cases' : 'Off duty'}</T>
+          <Switch value={!!me.doctor?.onDuty} onValueChange={(v) => duty.mutate(v)} />
+        </View>
+      ) : <Sub>Your MDCN licence is awaiting verification.</Sub>}
+      <T weight="bold" size={18} style={{ marginBottom: 8 }}>Waiting for a doctor</T>
+      {queue.isLoading ? <Loader /> : !queue.data?.length ? <Empty text="No one is waiting right now." /> : queue.data.map((c) => (
+        <Card key={c.encounterId} style={{ marginBottom: 8, backgroundColor: c.triageLevel === 'RED' ? colors.redBg : colors.surface }}>
+          <View style={{ flexDirection: 'row', gap: 6, marginBottom: 4 }}><TriagePill level={c.triageLevel} />{c.overdue && <Pill label="Overdue" tone="red" />}</View>
+          <T weight="bold">{c.patient.firstName}{c.patient.ageYears !== null ? `, ${c.patient.ageYears}` : ''}</T>
+          <T size={14}>{c.chiefComplaint ?? c.title}</T>
+          <T size={12} color={colors.muted} style={{ marginBottom: 10 }}>Waiting {timeAgo(c.waitingSince)}</T>
+          <View style={{ flexDirection: 'row', gap: 8 }}>
+            <Button title="Review" variant="secondary" onPress={() => router.push(`/consultation/${c.encounterId}`)} />
+            <Button title="Accept" style={{ flex: 1 }} loading={accept.isPending && accept.variables === c.encounterId} onPress={() => accept.mutate(c.encounterId)} />
+          </View>
+        </Card>
+      ))}
+      <T weight="bold" size={18} style={{ marginTop: 20, marginBottom: 4 }}>My active cases</T>
+      {!mine.data?.length ? <Empty text="No active cases." /> : mine.data.map((e) => <EncounterRow key={e.id} e={e} asDoctor />)}
+    </Screen>
+  );
+}
+
+const useHospitalId = () => {
+  const me = useMe();
+  return me.memberships.find((m) => m.role !== 'DOCTOR')?.hospitalId ?? me.memberships[0]?.hospitalId ?? '';
+};
+
+function Stat({ label, value, alert }: { label: string; value: number | string; alert?: boolean }) {
+  return <Card style={{ flexBasis: '47%', flexGrow: 1, backgroundColor: alert ? colors.redBg : colors.surface }}><T size={12} color={colors.muted}>{label}</T><T weight="bold" size={26}>{value}</T></Card>;
+}
+
+function HospitalHome() {
+  const me = useMe();
+  const hospitalId = useHospitalId();
+  const m = me.memberships.find((x) => x.hospitalId === hospitalId);
+  const d = useQuery({ queryKey: ['hospital-dashboard', hospitalId], enabled: !!hospitalId, refetchInterval: 30_000, queryFn: async () => unwrap(await api.GET('/api/v1/hospitals/{hospitalId}/dashboard', { params: { path: { hospitalId } } })) });
+  return (
+    <Screen>
+      <H1>{m?.hospitalName ?? 'Hospital'}</H1>
+      <Sub>{m?.hospitalVerified ? 'Live overview' : 'Awaiting SmartDoc verification'}</Sub>
+      {d.isLoading ? <Loader /> : d.error ? <ErrorText error={d.error} /> : d.data && (
+        <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 10 }}>
+          <Stat label="Emergency (active)" value={d.data.activeByTriage.RED} alert={d.data.activeByTriage.RED > 0} />
+          <Stat label="Very urgent" value={d.data.activeByTriage.ORANGE} />
+          <Stat label="Waiting for doctor" value={d.data.waitingForDoctor} />
+          <Stat label="Past response time" value={d.data.slaBreaches} alert={d.data.slaBreaches > 0} />
+          <Stat label="Doctors on duty" value={`${d.data.doctorsOnDuty}/${d.data.doctorsTotal}`} />
+          <Stat label="Licence checks pending" value={d.data.doctorsPendingVerification} />
+          <Stat label="Consenting patients" value={d.data.consentedPatients} />
+          <Stat label="Appointments today" value={d.data.appointmentsToday} />
+        </View>
+      )}
+    </Screen>
+  );
+}
+
+function AdminHome() {
+  const s = useQuery({ queryKey: ['admin-stats'], queryFn: async () => unwrap(await api.GET('/api/v1/admin/stats')) });
+  return (
+    <Screen>
+      <H1>Platform overview</H1>
+      <Sub>Clinical records are not accessible from the admin console.</Sub>
+      {s.isLoading ? <Loader /> : s.error ? <ErrorText error={s.error} /> : s.data && (
+        <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 10 }}>
+          <Stat label="Patients" value={s.data.users.PATIENT ?? 0} /><Stat label="Doctors" value={s.data.users.DOCTOR ?? 0} />
+          <Stat label="Hospitals to review" value={s.data.hospitals.pending} alert={s.data.hospitals.pending > 0} /><Stat label="Doctors to verify" value={s.data.doctorsPendingVerification} />
+          <Stat label="Consultations (24h)" value={s.data.encountersLast24h} /><Stat label="Overdue handoffs" value={s.data.overdueHandoffs} alert={s.data.overdueHandoffs > 0} />
+        </View>
+      )}
+    </Screen>
+  );
+}
+
+// ─── Lists ─────────────────────────────────────────────────────────────────
+
+export function Consultations() {
+  const me = useMe();
+  const { t } = useTranslation();
+  const [open, setOpen] = useState(true);
+  const q = useCached(['encounters', open ? 'open' : 'closed'], async () => unwrap(await api.GET('/api/v1/encounters', { params: { query: { page: 1, pageSize: 50, active: open } } })));
+  return (
+    <Screen>
+      <H1>{me.role === 'DOCTOR' ? 'My cases' : t('nav.consultations')}</H1>
+      <View style={{ flexDirection: 'row', gap: 8, marginVertical: 12 }}>
+        {[true, false].map((v) => <Pressable key={String(v)} onPress={() => setOpen(v)} style={{ paddingHorizontal: 14, paddingVertical: 6, borderRadius: 16, backgroundColor: open === v ? colors.ink : colors.surface }}><T size={13} color={open === v ? colors.white : colors.ink}>{v ? 'Open' : 'Closed'}</T></Pressable>)}
+      </View>
+      {q.isLoading ? <Loader /> : !q.data?.length ? <Empty text={t('patient.noActivity')} /> : q.data.map((e) => <EncounterRow key={e.id} e={e} asDoctor={me.role === 'DOCTOR'} />)}
+    </Screen>
+  );
+}
+
+
+export function Prescriptions() {
+  const { t } = useTranslation();
+  const q = useCached(['prescriptions'], async () => unwrap(await api.GET('/api/v1/clinical/prescriptions')));
+  return (
+    <Screen>
+      <H1>{t('nav.prescriptions')}</H1>
+      {q.isLoading ? <Loader /> : !q.data?.length ? <Empty text={t('prescriptions.none')} /> : q.data.map((p) => (
+        <Card key={p.id} style={{ marginBottom: 10 }}>
+          <View style={{ flexDirection: 'row', justifyContent: 'space-between' }}><T weight="bold">Dr {p.doctor.firstName} {p.doctor.lastName}</T>{p.revokedAt && <Pill label={t('prescriptions.revoked')} tone="red" />}</View>
+          <T size={12} color={colors.muted} style={{ marginBottom: 6 }}>{fmtDateTime(p.issuedAt)}</T>
+          {p.items.map((i) => <T key={i.id} size={14}>• <T weight="bold" size={14}>{i.drugName}{i.strength ? ` ${i.strength}` : ''}</T> — {i.dose}, {i.frequency}{i.durationDays ? `, ${i.durationDays} days` : ''}</T>)}
+          <Button title={t('prescriptions.download')} variant="secondary" style={{ marginTop: 10 }} onPress={() => void downloadAndShare(`/api/v1/clinical/prescriptions/${p.id}/pdf`, `prescription-${p.id.slice(0, 8)}.pdf`, 'application/pdf')} />
+        </Card>
+      ))}
+    </Screen>
+  );
+}
+
+export function Appointments() {
+  const me = useMe();
+  const { t } = useTranslation();
+  const qc = useQueryClient();
+  const [doctorId, setDoctorId] = useState('');
+  const appts = useCached(['appointments'], async () => unwrap(await api.GET('/api/v1/appointments', { params: { query: { upcoming: true } } })));
+  const doctors = useQuery({ queryKey: ['doctors'], enabled: me.role === 'PATIENT', queryFn: async () => unwrap(await api.GET('/api/v1/doctors', { params: { query: {} } })) });
+  const slots = useQuery({ queryKey: ['slots', doctorId || me.id], enabled: me.role === 'DOCTOR' || !!doctorId, queryFn: async () => unwrap(await api.GET('/api/v1/doctors/{id}/availability', { params: { path: { id: doctorId || me.id } } })) });
+  const book = useMutation({ mutationFn: async (slotId: string) => unwrap(await api.POST('/api/v1/appointments', { body: { slotId } })), onSuccess: () => { Alert.alert('Booked'); void qc.invalidateQueries({ queryKey: ['appointments'] }); void qc.invalidateQueries({ queryKey: ['slots'] }); }, onError: errAlert });
+  const change = useMutation({ mutationFn: async (v: { id: string; status: 'CANCELLED' | 'COMPLETED' }) => unwrap(await api.PATCH('/api/v1/appointments/{id}', { params: { path: { id: v.id } }, body: { status: v.status } })), onSuccess: () => void qc.invalidateQueries({ queryKey: ['appointments'] }), onError: errAlert });
+  const [date, setDate] = useState('');
+  const [time, setTime] = useState('09:00');
+  const addSlots = useMutation({
+    mutationFn: async () => {
+      const first = new Date(`${date}T${time}:00`);
+      return unwrap(await api.POST('/api/v1/doctors/me/availability', { body: { slots: Array.from({ length: 4 }, (_, i) => ({ startsAt: new Date(first.getTime() + i * 30 * 60_000).toISOString(), endsAt: new Date(first.getTime() + (i + 1) * 30 * 60_000).toISOString() })) } }));
+    },
+    onSuccess: () => void qc.invalidateQueries({ queryKey: ['slots'] }),
+    onError: errAlert,
+  });
+  return (
+    <Screen>
+      <H1>{me.role === 'DOCTOR' ? 'Schedule' : t('nav.appointments')}</H1>
+      {!appts.data?.length ? <Empty text={t('appointments.none')} /> : appts.data.map((a) => (
+        <Card key={a.id} style={{ marginVertical: 4 }}>
+          <T weight="bold">{me.role === 'DOCTOR' ? `${a.patient.firstName} ${a.patient.lastName}` : `Dr ${a.doctor.firstName} ${a.doctor.lastName}`}</T>
+          <T size={13} color={colors.muted}>{fmtDateTime(a.startsAt)}</T>
+          <View style={{ flexDirection: 'row', gap: 8, marginTop: 8 }}>
+            {me.role === 'DOCTOR' && <Button title="Done" variant="secondary" onPress={() => change.mutate({ id: a.id, status: 'COMPLETED' })} />}
+            <Button title={t('appointments.cancel')} variant="ghost" onPress={() => change.mutate({ id: a.id, status: 'CANCELLED' })} />
+          </View>
+        </Card>
+      ))}
+      <T weight="bold" size={18} style={{ marginTop: 20, marginBottom: 8 }}>{me.role === 'DOCTOR' ? 'Add 4 × 30-minute slots' : t('appointments.book')}</T>
+      {me.role === 'PATIENT' ? (
+        <>
+          {doctors.data?.map((d) => <Pressable key={d.id} onPress={() => setDoctorId(d.id)} style={{ padding: 10, borderRadius: 8, marginBottom: 6, backgroundColor: doctorId === d.id ? colors.ink : colors.surface }}><T color={doctorId === d.id ? colors.white : colors.ink}>Dr {d.firstName} {d.lastName}{d.specialty ? ` · ${d.specialty}` : ''}</T></Pressable>)}
+          {doctorId && <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 8, marginTop: 8 }}>{slots.data?.filter((s) => !s.booked).map((s) => <Button key={s.id} title={fmtDateTime(s.startsAt)} variant="secondary" onPress={() => book.mutate(s.id)} />)}</View>}
+        </>
+      ) : (
+        <>
+          <Field label="Date (YYYY-MM-DD)" value={date} onChangeText={setDate} placeholder="2026-12-01" />
+          <Field label="First slot (HH:MM)" value={time} onChangeText={setTime} />
+          <Button title="Add slots" disabled={!/^\d{4}-\d{2}-\d{2}$/.test(date)} loading={addSlots.isPending} onPress={() => addSlots.mutate()} />
+          {slots.data?.map((s) => <T key={s.id} size={13} style={{ marginTop: 6 }}>{fmtDateTime(s.startsAt)}{s.booked ? ' · booked' : ''}</T>)}
+        </>
+      )}
+    </Screen>
+  );
+}
+
+export function Notifications() {
+  const q = useQuery({ queryKey: ['notifications', 'list'], queryFn: async () => unwrap(await api.GET('/api/v1/me/notifications', { params: { query: { page: 1, pageSize: 50, unreadOnly: false } } })) });
+  return (
+    <Screen>
+      <H1>Notifications</H1>
+      {q.isLoading ? <Loader /> : !q.data?.items.length ? <Empty text="Nothing yet." /> : q.data.items.map((n) => {
+        const encounterId = (n.data as { encounterId?: string } | null)?.encounterId;
+        return <Pressable key={n.id} onPress={() => encounterId && router.push(`/consultation/${encounterId}`)} style={{ paddingVertical: 12, borderBottomWidth: 1, borderColor: colors.line }}><T weight={n.readAt ? 'regular' : 'bold'}>{n.title}</T><T size={13} color={colors.muted}>{n.body} · {timeAgo(n.createdAt)}</T></Pressable>;
+      })}
+    </Screen>
+  );
+}
+
+export function PatientRecord() {
+  const { id = '' } = useLocalSearchParams<{ id: string }>();
+  const q = useQuery({ queryKey: ['patient-record', id], queryFn: async () => unwrap(await api.GET('/api/v1/clinical/patients/{id}', { params: { path: { id } } })) });
+  if (q.isLoading) return <Loader />;
+  if (!q.data) return <Screen><ErrorText error={q.error ?? new Error('Not found')} /></Screen>;
+  const { patient, profile, encounters } = q.data;
+  const row = (k: string, v: unknown) => <View style={{ flexDirection: 'row', justifyContent: 'space-between', paddingVertical: 4 }}><T color={colors.muted} size={14}>{k}</T><T size={14}>{v == null || v === '' ? '—' : String(v)}</T></View>;
+  return (
+    <Screen>
+      <H1>{patient.firstName} {patient.lastName}</H1>
+      <Sub>Every view of this record is logged and visible to the patient.</Sub>
+      <Card style={{ marginBottom: 12 }}>{row('Age', profile?.ageYears)}{row('Sex', profile?.sex)}{row('Genotype', profile?.genotype)}{row('Blood group', profile?.bloodGroup)}{row('Allergies', profile?.allergies.map((a) => a.substance).join(', '))}{row('Medicines', profile?.medications.map((m) => m.name).join(', '))}{row('Conditions', profile?.conditions.map((c) => c.name).join(', '))}</Card>
+      {encounters.map((e) => <EncounterRow key={e.id} e={e} />)}
+    </Screen>
+  );
+}
+
+// ─── Profile ───────────────────────────────────────────────────────────────
+
+export function Profile() {
+  const me = useMe();
+  const { t } = useTranslation();
+  const { signOut, reloadUser } = useAuth();
+  const qc = useQueryClient();
+  const patient = me.role === 'PATIENT';
+  const profile = useQuery({ queryKey: ['patient-profile'], enabled: patient, queryFn: async () => unwrap(await api.GET('/api/v1/me/patient-profile')) });
+  const consents = useQuery({ queryKey: ['consents'], enabled: patient, queryFn: async () => unwrap(await api.GET('/api/v1/me/consents')) });
+  const hospitals = useQuery({ queryKey: ['hospitals'], enabled: patient, queryFn: async () => unwrap(await api.GET('/api/v1/hospitals', { params: { query: { page: 1, pageSize: 20 } } })) });
+  const [p, setP] = useState<Record<string, string>>({});
+  const [allergy, setAllergy] = useState('');
+  const [pw, setPw] = useState({ currentPassword: '', newPassword: '' });
+  const refresh = () => { void qc.invalidateQueries({ queryKey: ['patient-profile'] }); void qc.invalidateQueries({ queryKey: ['consents'] }); };
+  const saveProfile = useMutation({
+    mutationFn: async () => {
+      const body: Record<string, unknown> = Object.fromEntries(Object.entries(p).filter(([, v]) => v.trim()));
+      if (body.heightCm) body.heightCm = Number(body.heightCm);
+      if (body.weightKg) body.weightKg = Number(body.weightKg);
+      return unwrap(await api.PATCH('/api/v1/me/patient-profile', { body: body as never }));
+    },
+    onSuccess: () => { setP({}); refresh(); Alert.alert('Saved'); }, onError: errAlert,
+  });
+  const addAllergy = useMutation({ mutationFn: async () => unwrap(await api.POST('/api/v1/me/patient-profile/allergies', { body: { substance: allergy } })), onSuccess: () => { setAllergy(''); refresh(); }, onError: errAlert });
+  const grant = useMutation({ mutationFn: async (hospitalId: string) => unwrap(await api.POST('/api/v1/me/consents', { body: { hospitalId, scope: 'ENCOUNTERS_ONLY' } })), onSuccess: refresh, onError: errAlert });
+  const revoke = useMutation({ mutationFn: async (id: string) => unwrap(await api.DELETE('/api/v1/me/consents/{id}', { params: { path: { id } } })), onSuccess: refresh });
+  const changePw = useMutation({ mutationFn: async () => unwrap(await api.POST('/api/v1/auth/password/change', { body: pw })), onSuccess: () => { setPw({ currentPassword: '', newPassword: '' }); Alert.alert('Password changed'); }, onError: errAlert });
+  const duty = useMutation({ mutationFn: async (onDuty: boolean) => unwrap(await api.POST('/api/v1/doctors/me/duty', { body: { onDuty } })), onSuccess: () => void reloadUser(), onError: errAlert });
+  const pr = profile.data;
+
+  return (
+    <Screen>
+      <H1>{me.firstName} {me.lastName}</H1>
+      <Sub>{me.email}</Sub>
+      <T weight="bold" style={{ marginBottom: 4 }}>{t('common.language')}</T>
+      <LanguageRow />
+      {me.doctor && (
+        <Card style={{ marginVertical: 12 }}>
+          <T weight="bold">MDCN {me.doctor.mdcnLicenseNumber}</T>
+          <T size={13} color={colors.muted}>{me.doctor.verificationStatus.toLowerCase()}</T>
+          <View style={{ flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', marginTop: 8 }}><T>On duty</T><Switch value={me.doctor.onDuty} disabled={me.doctor.verificationStatus !== 'VERIFIED'} onValueChange={(v) => duty.mutate(v)} /></View>
+        </Card>
+      )}
+      {patient && pr && (
+        <>
+          <T weight="bold" size={18} style={{ marginTop: 16, marginBottom: 8 }}>{t('profile.medical')}</T>
+          <Field label={t('profile.dob')} placeholder={pr.dateOfBirth ?? 'YYYY-MM-DD'} value={p.dateOfBirth ?? ''} onChangeText={(v) => setP({ ...p, dateOfBirth: v })} />
+          <Field label={t('profile.genotype')} placeholder={pr.genotype ?? 'AA / AS / SS…'} value={p.genotype ?? ''} onChangeText={(v) => setP({ ...p, genotype: v.toUpperCase() })} autoCapitalize="characters" />
+          <Field label={t('profile.bloodGroup')} placeholder={pr.bloodGroup ?? 'O+'} value={p.bloodGroup ?? ''} onChangeText={(v) => setP({ ...p, bloodGroup: v.toUpperCase() })} autoCapitalize="characters" />
+          <Field label={t('profile.height')} placeholder={pr.heightCm ? String(pr.heightCm) : ''} value={p.heightCm ?? ''} onChangeText={(v) => setP({ ...p, heightCm: v })} keyboardType="number-pad" />
+          <Field label={t('profile.weight')} placeholder={pr.weightKg ? String(pr.weightKg) : ''} value={p.weightKg ?? ''} onChangeText={(v) => setP({ ...p, weightKg: v })} keyboardType="decimal-pad" />
+          <Field label={t('profile.emergencyContact')} placeholder={pr.emergencyContactName ?? ''} value={p.emergencyContactName ?? ''} onChangeText={(v) => setP({ ...p, emergencyContactName: v })} />
+          <Field label={t('common.phone')} placeholder={pr.emergencyContactPhone ?? ''} value={p.emergencyContactPhone ?? ''} onChangeText={(v) => setP({ ...p, emergencyContactPhone: v })} keyboardType="phone-pad" />
+          <Button title={t('common.save')} disabled={!Object.keys(p).length} loading={saveProfile.isPending} onPress={() => saveProfile.mutate()} />
+          <T weight="bold" style={{ marginTop: 16 }}>{t('profile.allergies')}</T>
+          <T size={14} style={{ marginBottom: 6 }}>{pr.allergies.map((a) => a.substance).join(', ') || t('common.none')}</T>
+          <View style={{ flexDirection: 'row', gap: 8 }}><View style={{ flex: 1 }}><Field label="" placeholder="Add allergy" value={allergy} onChangeText={setAllergy} /></View><Button title={t('profile.add')} variant="secondary" disabled={!allergy.trim()} onPress={() => addAllergy.mutate()} /></View>
+
+          <T weight="bold" size={18} style={{ marginTop: 16, marginBottom: 8 }}>{t('profile.consents')}</T>
+          {consents.data?.filter((c) => !c.revokedAt).map((c) => <View key={c.id} style={{ flexDirection: 'row', justifyContent: 'space-between', paddingVertical: 6 }}><T>{c.hospitalName}</T><Pressable onPress={() => revoke.mutate(c.id)}><T color={colors.red}>{t('profile.revoke')}</T></Pressable></View>)}
+          {hospitals.data?.filter((h) => !consents.data?.some((c) => c.hospitalId === h.id && !c.revokedAt)).slice(0, 5).map((h) => <View key={h.id} style={{ flexDirection: 'row', justifyContent: 'space-between', paddingVertical: 6 }}><T size={14}>{h.name}</T><Pressable onPress={() => grant.mutate(h.id)}><T weight="medium">Allow</T></Pressable></View>)}
+        </>
+      )}
+      <T weight="bold" size={18} style={{ marginTop: 16, marginBottom: 8 }}>{t('profile.security')}</T>
+      <Field label={t('profile.currentPassword')} value={pw.currentPassword} onChangeText={(v) => setPw({ ...pw, currentPassword: v })} secureTextEntry />
+      <Field label={t('auth.newPassword')} value={pw.newPassword} onChangeText={(v) => setPw({ ...pw, newPassword: v })} secureTextEntry hint={t('auth.passwordHint')} />
+      <Button title={t('profile.changePassword')} variant="secondary" disabled={!pw.currentPassword || !pw.newPassword} loading={changePw.isPending} onPress={() => changePw.mutate()} />
+      {!me.mfaEnabled && <Button title={`${t('profile.mfa')}: ${t('profile.enableMfa')}`} variant="secondary" style={{ marginTop: 8 }} onPress={() => router.push('/mfa-setup')} />}
+      <T weight="bold" size={18} style={{ marginTop: 16, marginBottom: 8 }}>{t('profile.privacy')}</T>
+      <Button title={t('profile.export')} variant="secondary" onPress={() => void downloadAndShare('/api/v1/me/export', 'smartdoc-my-data.json', 'application/json')} />
+      {patient && <Button title={t('profile.deleteAccount')} variant="danger" style={{ marginTop: 8 }} onPress={() => {
+        if (Platform.OS !== 'ios') return Alert.alert(t('profile.deleteAccount'), 'To protect your account, deletion needs your password: use Profile → Privacy on the SmartDoc website, or the iOS app.');
+        Alert.prompt(t('profile.deleteAccount'), t('profile.deleteWarn'), async (password) => {
+          try { unwrap(await api.POST('/api/v1/me/delete-account', { body: { password } })); await signOut(); router.replace('/'); } catch (e) { errAlert(e as Error); }
+        }, 'secure-text');
+      }} />}
+      <Button title={t('common.signOut')} variant="ghost" style={{ marginTop: 16 }} onPress={() => void signOut().then(() => router.replace('/'))} />
+      <Pressable onPress={() => void Linking.openURL('tel:112')}><T size={12} color={colors.muted} style={{ textAlign: 'center', marginTop: 12 }}>{t('common.emergencyLine')}</T></Pressable>
+    </Screen>
+  );
+}
+
+// ─── Hospital & admin (mobile) ─────────────────────────────────────────────
+
+export function HospitalCases() {
+  const hospitalId = useHospitalId();
+  const q = useQuery({ queryKey: ['hospital-encounters', hospitalId], queryFn: async () => unwrap(await api.GET('/api/v1/hospitals/{hospitalId}/encounters', { params: { path: { hospitalId }, query: { page: 1, pageSize: 100 } } })) });
+  return <Screen><H1>Cases</H1><Sub>Routed to your hospital, for consenting patients.</Sub>{q.isLoading ? <Loader /> : !q.data?.length ? <Empty text="No cases." /> : q.data.map((e) => <EncounterRow key={e.id} e={e} asDoctor />)}</Screen>;
+}
+
+export function HospitalPatients() {
+  const hospitalId = useHospitalId();
+  const q = useQuery({ queryKey: ['hospital-patients', hospitalId], queryFn: async () => unwrap(await api.GET('/api/v1/hospitals/{hospitalId}/patients', { params: { path: { hospitalId }, query: { page: 1, pageSize: 100 } } })) });
+  return (
+    <Screen>
+      <H1>Patients</H1>
+      {q.isLoading ? <Loader /> : !q.data?.length ? <Empty text="No patients have granted access yet." /> : q.data.map((p) => (
+        <Pressable key={p.id} disabled={p.scope !== 'FULL_RECORD'} onPress={() => router.push(`/patient/${p.id}`)} style={{ paddingVertical: 12, borderBottomWidth: 1, borderColor: colors.line }}>
+          <T weight="bold">{p.firstName} {p.lastName}</T><T size={13} color={colors.muted}>{p.scope === 'FULL_RECORD' ? 'Full record' : 'Consultations only'}{p.lastEncounterAt ? ` · ${timeAgo(p.lastEncounterAt)}` : ''}</T>
+        </Pressable>
+      ))}
+    </Screen>
+  );
+}
+
+export function HospitalTeam() {
+  const hospitalId = useHospitalId();
+  const qc = useQueryClient();
+  const members = useQuery({ queryKey: ['members', hospitalId], queryFn: async () => unwrap(await api.GET('/api/v1/hospitals/{hospitalId}/members', { params: { path: { hospitalId }, query: {} } })) });
+  const [f, setF] = useState({ email: '', firstName: '', lastName: '' });
+  const [role, setRole] = useState<'DOCTOR' | 'STAFF'>('DOCTOR');
+  const invite = useMutation({ mutationFn: async () => unwrap(await api.POST('/api/v1/hospitals/{hospitalId}/invites', { params: { path: { hospitalId } }, body: { ...f, role } })), onSuccess: () => { setF({ email: '', firstName: '', lastName: '' }); Alert.alert('Invitation sent'); }, onError: errAlert });
+  const verify = useMutation({ mutationFn: async (userId: string) => unwrap(await api.POST('/api/v1/hospitals/{hospitalId}/doctors/{userId}/verification', { params: { path: { hospitalId, userId } }, body: { decision: 'VERIFIED' } })), onSuccess: () => void qc.invalidateQueries({ queryKey: ['members', hospitalId] }), onError: errAlert });
+  return (
+    <Screen>
+      <H1>Team</H1>
+      {members.data?.map((m) => (
+        <View key={m.userId} style={{ paddingVertical: 10, borderBottomWidth: 1, borderColor: colors.line }}>
+          <T weight="bold">{m.firstName} {m.lastName} <T size={12} color={colors.muted}>{m.role.toLowerCase()}</T></T>
+          {m.doctor && <T size={13} color={colors.muted}>MDCN {m.doctor.mdcnLicenseNumber} · {m.doctor.verificationStatus.toLowerCase()} · {m.doctor.onDuty ? 'on duty' : 'off duty'}</T>}
+          {m.doctor?.verificationStatus === 'PENDING' && <Button title="Verify licence" style={{ marginTop: 6, alignSelf: 'flex-start' }} onPress={() => verify.mutate(m.userId)} />}
+        </View>
+      ))}
+      <T weight="bold" size={18} style={{ marginTop: 20, marginBottom: 8 }}>Invite someone</T>
+      <View style={{ flexDirection: 'row', gap: 8, marginBottom: 10 }}>{(['DOCTOR', 'STAFF'] as const).map((r) => <Pressable key={r} onPress={() => setRole(r)} style={{ padding: 8, borderRadius: 6, backgroundColor: role === r ? colors.ink : colors.surface }}><T color={role === r ? colors.white : colors.ink} size={13}>{r.toLowerCase()}</T></Pressable>)}</View>
+      <Field label="First name" value={f.firstName} onChangeText={(v) => setF({ ...f, firstName: v })} />
+      <Field label="Last name" value={f.lastName} onChangeText={(v) => setF({ ...f, lastName: v })} />
+      <Field label="Email" value={f.email} onChangeText={(v) => setF({ ...f, email: v })} autoCapitalize="none" keyboardType="email-address" />
+      <Button title="Send invitation" disabled={!f.email || !f.firstName || !f.lastName} loading={invite.isPending} onPress={() => invite.mutate()} />
+      <T size={12} color={colors.muted} style={{ marginTop: 10 }}>Bulk roster import (CSV/Excel) is available on the SmartDoc website.</T>
+    </Screen>
+  );
+}
+
+export function AdminVerify() {
+  const qc = useQueryClient();
+  const hospitals = useQuery({ queryKey: ['admin-hospitals'], queryFn: async () => unwrap(await api.GET('/api/v1/admin/hospitals', { params: { query: { page: 1, pageSize: 50, status: 'PENDING' } } })) });
+  const doctors = useQuery({ queryKey: ['admin-doctors'], queryFn: async () => unwrap(await api.GET('/api/v1/admin/doctors/pending')) });
+  const h = useMutation({ mutationFn: async (v: { id: string; decision: 'VERIFIED' | 'REJECTED' }) => unwrap(await api.POST('/api/v1/admin/hospitals/{id}/verification', { params: { path: { id: v.id } }, body: { decision: v.decision } })), onSuccess: () => void qc.invalidateQueries({ queryKey: ['admin-hospitals'] }), onError: errAlert });
+  const d = useMutation({ mutationFn: async (v: { id: string; decision: 'VERIFIED' | 'REJECTED' }) => unwrap(await api.POST('/api/v1/admin/doctors/{id}/verification', { params: { path: { id: v.id } }, body: { decision: v.decision } })), onSuccess: () => void qc.invalidateQueries({ queryKey: ['admin-doctors'] }), onError: errAlert });
+  return (
+    <Screen>
+      <H1>Verification</H1>
+      <T weight="bold" size={18} style={{ marginVertical: 8 }}>Hospitals</T>
+      {!hospitals.data?.length ? <Empty text="None pending." /> : hospitals.data.map((x) => (
+        <Card key={x.id} style={{ marginBottom: 8 }}><T weight="bold">{x.name}</T><T size={13} color={colors.muted}>Reg. {x.registrationNumber} · {x.documentIds.length} document(s)</T>
+          <View style={{ flexDirection: 'row', gap: 8, marginTop: 8 }}><Button title="Approve" onPress={() => h.mutate({ id: x.id, decision: 'VERIFIED' })} /><Button title="Reject" variant="secondary" onPress={() => h.mutate({ id: x.id, decision: 'REJECTED' })} /></View></Card>
+      ))}
+      <T weight="bold" size={18} style={{ marginVertical: 8 }}>Doctors</T>
+      {!doctors.data?.length ? <Empty text="None pending." /> : doctors.data.map((x) => (
+        <Card key={x.userId} style={{ marginBottom: 8 }}><T weight="bold">Dr {x.firstName} {x.lastName}</T><T size={13} color={colors.muted}>MDCN {x.mdcnLicenseNumber} · {x.hospitals.join(', ')}</T>
+          <View style={{ flexDirection: 'row', gap: 8, marginTop: 8 }}><Button title="Verified" onPress={() => d.mutate({ id: x.userId, decision: 'VERIFIED' })} /><Button title="Reject" variant="secondary" onPress={() => d.mutate({ id: x.userId, decision: 'REJECTED' })} /></View></Card>
+      ))}
+    </Screen>
+  );
+}
+
+export function AdminUsers() {
+  const qc = useQueryClient();
+  const [q, setQ] = useState('');
+  const users = useQuery({ queryKey: ['admin-users', q], queryFn: async () => unwrap(await api.GET('/api/v1/admin/users', { params: { query: { page: 1, pageSize: 50, q: q || undefined } } })) });
+  const act = useMutation({ mutationFn: async (v: { id: string; status: 'ACTIVE' | 'SUSPENDED' }) => unwrap(await api.POST('/api/v1/admin/users/{id}/status', { params: { path: { id: v.id } }, body: { status: v.status, reason: 'Changed from mobile admin console' } })), onSuccess: () => void qc.invalidateQueries({ queryKey: ['admin-users'] }), onError: errAlert });
+  return (
+    <Screen>
+      <H1>Users</H1>
+      <Field label="Search" value={q} onChangeText={setQ} autoCapitalize="none" />
+      <ScrollView>{users.data?.items.map((u) => (
+        <View key={u.id} style={{ paddingVertical: 10, borderBottomWidth: 1, borderColor: colors.line, flexDirection: 'row', alignItems: 'center' }}>
+          <View style={{ flex: 1 }}><T weight="bold" size={14}>{u.firstName} {u.lastName}</T><T size={12} color={colors.muted}>{u.email} · {u.role} · {u.status.toLowerCase()}</T></View>
+          {u.status === 'ACTIVE' && <Pressable onPress={() => Alert.alert('Suspend account?', u.email, [{ text: 'Cancel' }, { text: 'Suspend', style: 'destructive', onPress: () => act.mutate({ id: u.id, status: 'SUSPENDED' }) }])}><T color={colors.red} size={13}>Suspend</T></Pressable>}
+          {u.status === 'SUSPENDED' && <Pressable onPress={() => act.mutate({ id: u.id, status: 'ACTIVE' })}><T size={13}>Reactivate</T></Pressable>}
+        </View>
+      ))}</ScrollView>
+    </Screen>
+  );
+}

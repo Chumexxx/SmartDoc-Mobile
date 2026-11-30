@@ -1,0 +1,288 @@
+import { useEffect, useRef, useState } from 'react';
+import { Alert, FlatList, Image, KeyboardAvoidingView, Linking, Modal, Platform, Pressable, ScrollView, TextInput, View } from 'react-native';
+import { SafeAreaView } from 'react-native-safe-area-context';
+import { router, useLocalSearchParams } from 'expo-router';
+import { useTranslation } from 'react-i18next';
+import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
+import * as Crypto from 'expo-crypto';
+import * as ImagePicker from 'expo-image-picker';
+import * as WebBrowser from 'expo-web-browser';
+import { RecordingPresets, requestRecordingPermissionsAsync, setAudioModeAsync, useAudioPlayer, useAudioRecorder } from 'expo-audio';
+import { api, fileUrl, unwrap, type Message, type TriageLevel } from '../api/client';
+import { useMe } from '../auth/AuthContext';
+import { useRealtime } from '../realtime';
+import { cache, outbox } from '../offline/db';
+import type { OutboxItem } from '../offline/outbox';
+import { Button, Card, ErrorText, Field, Loader, StatusPill, T, TriagePill, colors, fmtDateTime, naira } from '../ui';
+import { callEvents } from '../calls/events';
+
+function VoiceNote({ attachmentId }: { attachmentId: string }) {
+  const [url, setUrl] = useState<string | null>(null);
+  const player = useAudioPlayer(url ? { uri: url } : null);
+  return (
+    <Pressable onPress={async () => { if (!url) setUrl(await fileUrl(attachmentId)); else { player.seekTo(0); player.play(); } }} style={{ paddingVertical: 4 }}>
+      <T weight="medium">{url ? '▶ Play voice note' : '▶ Load voice note'}</T>
+    </Pressable>
+  );
+}
+function Photo({ attachmentId }: { attachmentId: string }) {
+  const [url, setUrl] = useState<string | null>(null);
+  useEffect(() => { void fileUrl(attachmentId).then(setUrl).catch(() => undefined); }, [attachmentId]);
+  return url ? <Image source={{ uri: url }} style={{ width: 200, height: 200, borderRadius: 8 }} /> : <T size={12}>Photo…</T>;
+}
+
+function Bubble({ m, mine }: { m: Message; mine: boolean }) {
+  const { t } = useTranslation();
+  if (m.senderType === 'SYSTEM') return <View style={{ alignSelf: 'center', backgroundColor: colors.surface, padding: 10, borderRadius: 8, marginVertical: 6, maxWidth: '90%' }}><T size={12} color={colors.muted} style={{ textAlign: 'center' }}>{m.text}</T></View>;
+  return (
+    <View style={{ alignItems: mine ? 'flex-end' : 'flex-start', marginVertical: 5 }}>
+      {!mine && <T size={11} color={colors.muted}>{m.senderType === 'AI' ? t('chat.assistant') : m.senderType === 'DOCTOR' ? 'Doctor' : 'Patient'}</T>}
+      <View style={{ maxWidth: '85%', backgroundColor: mine ? colors.ink : colors.surface, padding: 12, borderRadius: 18, borderBottomRightRadius: mine ? 4 : 18, borderBottomLeftRadius: mine ? 18 : 4 }}>
+        {m.text ? <T color={mine ? colors.white : colors.ink}>{m.text}</T> : null}
+        {m.attachment && m.type === 'VOICE_NOTE' && <VoiceNote attachmentId={m.attachment.id} />}
+        {m.attachment && m.type === 'IMAGE' && <Photo attachmentId={m.attachment.id} />}
+        {m.transcript ? <T size={12} color={mine ? '#ddd' : colors.muted}>“{m.transcript}”</T> : null}
+      </View>
+      <T size={10} color={colors.muted}>{new Date(m.createdAt).toLocaleTimeString('en-NG', { hour: '2-digit', minute: '2-digit' })}</T>
+    </View>
+  );
+}
+
+export function Consultation() {
+  const { id = '' } = useLocalSearchParams<{ id: string }>();
+  const me = useMe();
+  const { t } = useTranslation();
+  const qc = useQueryClient();
+  const { socket, online } = useRealtime();
+  const [text, setText] = useState('');
+  const [aiThinking, setAiThinking] = useState(false);
+  const [pending, setPending] = useState<OutboxItem[]>([]);
+  const [panel, setPanel] = useState(false);
+  const recorder = useAudioRecorder(RecordingPresets.HIGH_QUALITY);
+  const [recording, setRecording] = useState(false);
+  const recStart = useRef(0);
+  const list = useRef<FlatList<Message>>(null);
+  const isDoctor = me.role === 'DOCTOR';
+
+  // Online: fetch and cache. Offline: show what was cached last time.
+  const encounter = useQuery({
+    queryKey: ['encounter', id],
+    queryFn: async () => { const e = unwrap(await api.GET('/api/v1/encounters/{id}', { params: { path: { id } } })); void cache.set(`enc:${id}`, e); return e; },
+    placeholderData: undefined,
+  });
+  const messages = useQuery({
+    queryKey: ['messages', id],
+    queryFn: async () => {
+      try { const m = unwrap(await api.GET('/api/v1/encounters/{id}/messages', { params: { path: { id }, query: { limit: 200 } } })); void cache.set(`msg:${id}`, m); return m; } catch (e) {
+        const c = await cache.get<Message[]>(`msg:${id}`);
+        if (c) return c;
+        throw e;
+      }
+    },
+  });
+  const refreshPending = () => void outbox.pending(id).then(setPending);
+  useEffect(refreshPending, [id, online]);
+
+  useEffect(() => {
+    if (!socket) return;
+    const join = () => socket.emit('encounter:join', { encounterId: id });
+    join();
+    socket.on('connect', join);
+    const onMsg = (m: Message) => { if (m.encounterId === id) qc.setQueryData<Message[]>(['messages', id], (old = []) => (old.some((x) => x.id === m.id) ? old : [...old, m])); };
+    socket.on('message:new', onMsg);
+    return () => { socket.emit('encounter:leave', { encounterId: id }); socket.off('connect', join); socket.off('message:new', onMsg); };
+  }, [socket, id, qc]);
+
+  useEffect(() => { if (messages.data?.length) void api.POST('/api/v1/encounters/{id}/read', { params: { path: { id } } }); }, [id, messages.data?.length]);
+
+  /** Everything goes through the outbox, so sending online and offline is the same code path. */
+  async function queue(item: Omit<OutboxItem, 'createdAt' | 'attempts'>) {
+    await outbox.enqueue(item);
+    refreshPending();
+    if (!online) return;
+    if (!isDoctor && (encounter.data?.status === 'AI_INTAKE' || encounter.data?.status === 'AWAITING_DOCTOR')) setAiThinking(true);
+    await outbox.flush();
+    setAiThinking(false);
+    refreshPending();
+    void qc.invalidateQueries({ queryKey: ['messages', id] });
+    void qc.invalidateQueries({ queryKey: ['encounter', id] });
+  }
+
+  async function toggleRecording() {
+    if (recording) {
+      await recorder.stop();
+      setRecording(false);
+      const dur = Math.round((Date.now() - recStart.current) / 1000);
+      if (recorder.uri && dur >= 1) await queue({ key: Crypto.randomUUID(), encounterId: id, kind: 'voice', fileUri: recorder.uri, mimeType: Platform.OS === 'web' ? 'audio/webm' : 'audio/mp4', durationSec: dur });
+      return;
+    }
+    const perm = await requestRecordingPermissionsAsync();
+    if (!perm.granted) return Alert.alert(t('chat.micDenied'));
+    await setAudioModeAsync({ allowsRecording: true, playsInSilentMode: true });
+    await recorder.prepareToRecordAsync();
+    recorder.record();
+    recStart.current = Date.now();
+    setRecording(true);
+  }
+
+  async function pickPhoto() {
+    const r = await ImagePicker.launchImageLibraryAsync({ mediaTypes: ['images'], quality: 0.7 });
+    if (!r.canceled && r.assets[0]) await queue({ key: Crypto.randomUUID(), encounterId: id, kind: 'image', fileUri: r.assets[0].uri, mimeType: r.assets[0].mimeType ?? 'image/jpeg' });
+  }
+
+  const startCall = useMutation({
+    mutationFn: async (type: 'AUDIO' | 'VIDEO') => unwrap(await api.POST('/api/v1/clinical/encounters/{id}/calls', { params: { path: { id } }, body: { type } })),
+    onSuccess: (c) => callEvents.open(c),
+    onError: (e) => Alert.alert('Call', e.message),
+  });
+  const pay = useMutation({
+    mutationFn: async () => unwrap(await api.POST('/api/v1/payments/encounters/{id}', { params: { path: { id } }, body: {} })),
+    onSuccess: async (p) => {
+      if (p.authorizationUrl) await WebBrowser.openBrowserAsync(p.authorizationUrl);
+      // Back from the browser: confirm with the server (it verifies with Paystack).
+      await api.GET('/api/v1/payments/{reference}', { params: { path: { reference: p.reference } } });
+      void qc.invalidateQueries({ queryKey: ['encounter', id] });
+    },
+    onError: (e) => Alert.alert('Payment', e.message),
+  });
+  const action = useMutation({
+    mutationFn: async (kind: 'request' | 'accept' | 'close') => {
+      if (kind === 'request') return unwrap(await api.POST('/api/v1/encounters/{id}/request-doctor', { params: { path: { id } } }));
+      if (kind === 'accept') return unwrap(await api.POST('/api/v1/clinical/encounters/{id}/accept', { params: { path: { id } } }));
+      return unwrap(await api.POST('/api/v1/encounters/{id}/close', { params: { path: { id } }, body: {} }));
+    },
+    onSuccess: () => { void qc.invalidateQueries({ queryKey: ['encounter', id] }); void qc.invalidateQueries({ queryKey: ['queue'] }); },
+    onError: (e) => Alert.alert('', e.message),
+  });
+
+  if (encounter.isLoading || messages.isLoading) return <Loader />;
+  const e = encounter.data;
+  if (!e) return <SafeAreaView style={{ flex: 1, padding: 20 }}><ErrorText error={encounter.error ?? new Error('Not available offline')} /></SafeAreaView>;
+  const participant = e.patient.id === me.id || e.doctor?.id === me.id;
+  const title = me.role === 'PATIENT' ? (e.doctor ? `Dr ${e.doctor.firstName} ${e.doctor.lastName}` : e.title) : `${e.patient.firstName} ${e.patient.lastName}`;
+
+  return (
+    <SafeAreaView style={{ flex: 1, backgroundColor: colors.white }} edges={['top', 'bottom']}>
+      <KeyboardAvoidingView style={{ flex: 1 }} behavior={Platform.OS === 'ios' ? 'padding' : undefined}>
+        <View style={{ flexDirection: 'row', alignItems: 'center', gap: 10, padding: 12, borderBottomWidth: 1, borderColor: colors.line }}>
+          <Pressable onPress={() => router.back()} accessibilityLabel={t('common.back')}><T size={22}>←</T></Pressable>
+          <View style={{ flex: 1 }}><T weight="bold" numberOfLines={1}>{title}</T><View style={{ flexDirection: 'row', gap: 6, marginTop: 2 }}><StatusPill status={e.status} /><TriagePill level={e.triageLevel} /></View></View>
+          {e.status === 'WITH_DOCTOR' && participant && (<><Pressable onPress={() => startCall.mutate('AUDIO')} style={{ padding: 6 }}><T size={20}>📞</T></Pressable><Pressable onPress={() => startCall.mutate('VIDEO')} style={{ padding: 6 }}><T size={20}>🎥</T></Pressable></>)}
+          {me.role !== 'PATIENT' && <Pressable onPress={() => setPanel(true)} style={{ padding: 6 }}><T weight="medium" size={13}>Case</T></Pressable>}
+        </View>
+
+        {e.triageLevel === 'RED' && e.status !== 'CLOSED' && me.role === 'PATIENT' && (
+          <View style={{ backgroundColor: colors.red, padding: 14, flexDirection: 'row', alignItems: 'center', gap: 10 }}>
+            <View style={{ flex: 1 }}><T weight="bold" color={colors.white}>{t('chat.emergencyTitle')}</T><T size={13} color={colors.white}>{t('chat.emergencyBody')}</T></View>
+            <Pressable onPress={() => void Linking.openURL('tel:112')} style={{ backgroundColor: colors.white, paddingHorizontal: 14, paddingVertical: 10, borderRadius: 8 }}><T weight="bold" color={colors.red}>{t('chat.call112')}</T></Pressable>
+          </View>
+        )}
+        {!online && <View style={{ backgroundColor: '#fffaeb', padding: 8 }}><T size={13} color="#93370d">{t('chat.offline')}</T></View>}
+
+        <FlatList
+          ref={list}
+          data={messages.data ?? []}
+          keyExtractor={(m) => m.id}
+          renderItem={({ item }) => <Bubble m={item} mine={item.senderId === me.id} />}
+          contentContainerStyle={{ padding: 14 }}
+          onContentSizeChange={() => list.current?.scrollToEnd({ animated: true })}
+          ListFooterComponent={
+            <>
+              {pending.map((p) => <View key={p.key} style={{ alignItems: 'flex-end', opacity: 0.6, marginVertical: 5 }}><View style={{ backgroundColor: colors.ink, padding: 12, borderRadius: 18 }}><T color={colors.white}>{p.text ?? (p.kind === 'voice' ? t('chat.voiceNote') : t('chat.photo'))}</T></View><T size={10} color={colors.muted}>{online ? 'Sending…' : 'Waiting for network'}</T></View>)}
+              {aiThinking && <T size={13} color={colors.muted}>{t('chat.aiTyping')}</T>}
+            </>
+          }
+        />
+
+        {me.role === 'PATIENT' && e.status === 'AI_INTAKE' && <Button title={t('chat.askDoctor')} variant="secondary" style={{ alignSelf: 'center', minHeight: 36, marginBottom: 6 }} onPress={() => action.mutate('request')} />}
+        {me.role === 'PATIENT' && e.status === 'AWAITING_DOCTOR' && <T size={12} color={colors.muted} style={{ textAlign: 'center', marginBottom: 6 }}>{t('chat.waitingDoctor')}</T>}
+        {me.role === 'PATIENT' && e.status === 'AWAITING_PAYMENT' && (
+          <View style={{ backgroundColor: colors.surface, padding: 12, flexDirection: 'row', alignItems: 'center', gap: 10 }}>
+            <T size={14} style={{ flex: 1 }}>{t('chat.payToStart', { amount: naira(e.feeKobo ?? 0).slice(1) })}</T>
+            <Button title={t('chat.pay')} loading={pay.isPending} onPress={() => pay.mutate()} />
+          </View>
+        )}
+        {isDoctor && !e.doctor && e.status === 'AWAITING_DOCTOR' && <View style={{ padding: 12 }}><Button title="Accept case" loading={action.isPending} onPress={() => action.mutate('accept')} /></View>}
+        {e.status === 'CLOSED' && <T size={13} color={colors.muted} style={{ textAlign: 'center', padding: 12 }}>{t('chat.closed')}</T>}
+
+        {participant && e.canMessage && (
+          <View style={{ flexDirection: 'row', alignItems: 'flex-end', gap: 8, padding: 10, borderTopWidth: 1, borderColor: colors.line }}>
+            <Pressable onPress={() => void pickPhoto()} style={{ padding: 10 }} accessibilityLabel={t('chat.attachPhoto')}><T size={20}>📎</T></Pressable>
+            {recording ? <View style={{ flex: 1, padding: 12, backgroundColor: colors.redBg, borderRadius: 22 }}><T color={colors.red}>{t('chat.recording')}</T></View> : (
+              <TextInput value={text} onChangeText={setText} placeholder={isDoctor ? 'Write a message to the patient…' : t('chat.placeholder')} placeholderTextColor={colors.muted} multiline style={{ flex: 1, maxHeight: 120, backgroundColor: colors.surface, borderRadius: 22, paddingHorizontal: 16, paddingVertical: 10, fontSize: 16, borderWidth: 1, borderColor: colors.line }} />
+            )}
+            {text.trim() && !recording ? (
+              <Pressable onPress={() => { const v = text.trim(); setText(''); void queue({ key: Crypto.randomUUID(), encounterId: id, kind: 'text', text: v }); }} style={{ width: 44, height: 44, borderRadius: 22, backgroundColor: colors.ink, alignItems: 'center', justifyContent: 'center' }} accessibilityLabel={t('common.send')}><T color={colors.white}>➤</T></Pressable>
+            ) : (
+              <Pressable onPress={() => void toggleRecording()} style={{ width: 44, height: 44, borderRadius: 22, backgroundColor: recording ? colors.red : colors.ink, alignItems: 'center', justifyContent: 'center' }} accessibilityLabel={recording ? t('chat.stopRecording') : t('chat.record')}><T color={colors.white}>{recording ? '■' : '🎤'}</T></Pressable>
+            )}
+          </View>
+        )}
+        {participant && e.status !== 'CLOSED' && <Pressable onPress={() => Alert.alert(t('chat.confirmEnd'), '', [{ text: t('common.cancel') }, { text: t('chat.endConsultation'), style: 'destructive', onPress: () => action.mutate('close') }])}><T size={12} color={colors.muted} style={{ textAlign: 'center', paddingBottom: 6, textDecorationLine: 'underline' }}>{t('chat.endConsultation')}</T></Pressable>}
+      </KeyboardAvoidingView>
+      {me.role !== 'PATIENT' && <CasePanel open={panel} onClose={() => setPanel(false)} encounterId={id} status={e.status} patientId={e.patient.id} />}
+    </SafeAreaView>
+  );
+}
+
+/** Doctor's case sheet: AI handover note, triage override, prescriptions. */
+function CasePanel({ open, onClose, encounterId, status, patientId }: { open: boolean; onClose: () => void; encounterId: string; status: string; patientId: string }) {
+  const qc = useQueryClient();
+  const summary = useQuery({ queryKey: ['summary', encounterId], enabled: open, queryFn: async () => unwrap(await api.GET('/api/v1/clinical/encounters/{id}/summary', { params: { path: { id: encounterId }, query: { regenerate: false } } })) });
+  const rx = useQuery({ queryKey: ['rx', encounterId], enabled: open, queryFn: async () => unwrap(await api.GET('/api/v1/clinical/encounters/{id}/prescriptions', { params: { path: { id: encounterId } } })) });
+  const [level, setLevel] = useState<TriageLevel>('YELLOW');
+  const [why, setWhy] = useState('');
+  const [item, setItem] = useState({ drugName: '', dose: '', frequency: '', durationDays: '' });
+  const triage = useMutation({ mutationFn: async () => unwrap(await api.POST('/api/v1/clinical/encounters/{id}/triage', { params: { path: { id: encounterId } }, body: { level, rationale: why } })), onSuccess: () => { setWhy(''); void qc.invalidateQueries({ queryKey: ['summary', encounterId] }); void qc.invalidateQueries({ queryKey: ['encounter', encounterId] }); }, onError: (e) => Alert.alert('', e.message) });
+  const issue = useMutation({
+    mutationFn: async () => unwrap(await api.POST('/api/v1/clinical/encounters/{id}/prescriptions', { params: { path: { id: encounterId } }, body: { items: [{ drugName: item.drugName, dose: item.dose, frequency: item.frequency, durationDays: item.durationDays ? Number(item.durationDays) : undefined }] } })),
+    onSuccess: () => { setItem({ drugName: '', dose: '', frequency: '', durationDays: '' }); void qc.invalidateQueries({ queryKey: ['rx', encounterId] }); },
+    onError: (e) => Alert.alert('', e.message),
+  });
+  const s = summary.data?.content;
+  const list = (x: string[] | undefined) => (x?.length ? x.join('; ') : '—');
+  return (
+    <Modal visible={open} animationType="slide" onRequestClose={onClose} presentationStyle="pageSheet">
+      <SafeAreaView style={{ flex: 1 }}>
+        <View style={{ flexDirection: 'row', justifyContent: 'space-between', padding: 16 }}><T weight="bold" size={18}>Case</T><Pressable onPress={onClose}><T size={22}>×</T></Pressable></View>
+        <ScrollView contentContainerStyle={{ padding: 16, gap: 14 }}>
+          <Card>
+            <T weight="bold" style={{ marginBottom: 6 }}>Handover note</T>
+            {summary.isLoading ? <Loader /> : !s ? <T color={colors.muted}>No summary yet.</T> : (
+              <>
+                <T size={13} color={colors.muted}>Presenting complaint</T><T>{s.presenting_complaint}</T>
+                <T size={13} color={colors.muted}>History</T><T>{s.history_of_presenting_complaint}</T>
+                <T size={13} color={colors.muted}>Taken so far</T><T>{list(s.medications_and_remedies_taken)}</T>
+                <T size={13} color={colors.muted}>Allergies</T><T>{list(s.allergies)}</T>
+                {!!s.red_flags.length && <><T size={13} color={colors.red}>Red flags</T><T color={colors.red}>{list(s.red_flags)}</T></>}
+                <T size={11} color={colors.muted}>AI-generated — verify with the patient.</T>
+              </>
+            )}
+          </Card>
+          {status === 'WITH_DOCTOR' && (
+            <Card>
+              <T weight="bold" style={{ marginBottom: 6 }}>Change triage</T>
+              <View style={{ flexDirection: 'row', gap: 6, marginBottom: 10 }}>{(['RED', 'ORANGE', 'YELLOW', 'GREEN'] as const).map((l) => <Pressable key={l} onPress={() => setLevel(l)} style={{ padding: 8, borderRadius: 6, backgroundColor: level === l ? colors.ink : colors.white }}><T size={12} color={level === l ? colors.white : colors.ink}>{l}</T></Pressable>)}</View>
+              <Field label="Reason" value={why} onChangeText={setWhy} />
+              <Button title="Save triage" disabled={why.trim().length < 3} loading={triage.isPending} onPress={() => triage.mutate()} />
+            </Card>
+          )}
+          <Card>
+            <T weight="bold" style={{ marginBottom: 6 }}>Prescriptions</T>
+            {rx.data?.map((p) => <T key={p.id} size={14}>• {p.items.map((i) => `${i.drugName} ${i.dose}, ${i.frequency}`).join('; ')} ({fmtDateTime(p.issuedAt)})</T>)}
+            {status === 'WITH_DOCTOR' && (
+              <View style={{ marginTop: 10 }}>
+                <Field label="Drug" value={item.drugName} onChangeText={(v) => setItem({ ...item, drugName: v })} />
+                <Field label="Dose" value={item.dose} onChangeText={(v) => setItem({ ...item, dose: v })} placeholder="1 tablet" />
+                <Field label="Frequency" value={item.frequency} onChangeText={(v) => setItem({ ...item, frequency: v })} placeholder="twice daily" />
+                <Field label="Days" value={item.durationDays} onChangeText={(v) => setItem({ ...item, durationDays: v.replace(/\D/g, '') })} keyboardType="number-pad" />
+                <Button title="Issue prescription" disabled={!item.drugName || !item.dose || !item.frequency} loading={issue.isPending} onPress={() => issue.mutate()} />
+              </View>
+            )}
+          </Card>
+          <Button title="Open full patient record" variant="secondary" onPress={() => { onClose(); router.push(`/patient/${patientId}`); }} />
+        </ScrollView>
+      </SafeAreaView>
+    </Modal>
+  );
+}

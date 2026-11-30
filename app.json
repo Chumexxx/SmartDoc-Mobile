@@ -1,0 +1,87 @@
+{
+  "expo": {
+    "name": "SmartDoc",
+    "slug": "smartdoc",
+    "scheme": "smartdoc",
+    "version": "2.0.0",
+    "orientation": "portrait",
+    "icon": "./assets/icon.png",
+    "userInterfaceStyle": "light",
+    "ios": {
+      "bundleIdentifier": "ng.smartdoc.app",
+      "supportsTablet": true,
+      "infoPlist": {
+        "NSMicrophoneUsageDescription": "SmartDoc uses the microphone to record voice notes and for calls with your doctor.",
+        "NSCameraUsageDescription": "SmartDoc uses the camera for video calls and to send photos to your doctor.",
+        "NSPhotoLibraryUsageDescription": "Choose a photo to send to your doctor.",
+        "UIBackgroundModes": [
+          "audio",
+          "voip",
+          "remote-notification"
+        ]
+      }
+    },
+    "android": {
+      "package": "ng.smartdoc.app",
+      "adaptiveIcon": {
+        "foregroundImage": "./assets/icon.png",
+        "backgroundColor": "#FFFFFF"
+      },
+      "permissions": [
+        "RECORD_AUDIO",
+        "CAMERA",
+        "MODIFY_AUDIO_SETTINGS",
+        "POST_NOTIFICATIONS"
+      ],
+      "allowBackup": false
+    },
+    "web": {
+      "bundler": "metro",
+      "output": "single",
+      "favicon": "./assets/icon.png"
+    },
+    "plugins": [
+      "expo-router",
+      "expo-status-bar",
+      "expo-secure-store",
+      [
+        "expo-audio",
+        {
+          "microphonePermission": "SmartDoc uses the microphone to record voice notes."
+        }
+      ],
+      [
+        "expo-sqlite",
+        {
+          "useSQLCipher": true
+        }
+      ],
+      "expo-web-browser",
+      "expo-localization",
+      [
+        "expo-notifications",
+        {
+          "color": "#000000"
+        }
+      ],
+      [
+        "expo-image-picker",
+        {
+          "photosPermission": "Choose a photo to send to your doctor.",
+          "cameraPermission": "Take a photo to send to your doctor."
+        }
+      ],
+      "@livekit/react-native-expo-plugin",
+      "@config-plugins/react-native-webrtc",
+      "expo-font",
+      "expo-splash-screen",
+      "expo-sharing"
+    ],
+    "extra": {
+      "apiUrl": "http://10.0.2.2:4000"
+    },
+    "experiments": {
+      "typedRoutes": false
+    }
+  }
+}
