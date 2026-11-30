@@ -7382,6 +7382,1260 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/admin/users/{id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** One account in detail: memberships, activity counts, live sessions, recent actions and internal notes (no clinical content) */
+        get: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    id: string;
+                };
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description Success */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            id: string;
+                            email: string;
+                            firstName: string;
+                            lastName: string;
+                            /** @enum {string} */
+                            role: "PATIENT" | "DOCTOR" | "HOSPITAL" | "ADMIN" | "SUPER_ADMIN";
+                            /** @enum {string} */
+                            status: "PENDING" | "ACTIVE" | "SUSPENDED" | "DEACTIVATED";
+                            mfaEnabled: boolean;
+                            lastLoginAt: string | null;
+                            createdAt: string;
+                            phone: string | null;
+                            emailVerified: boolean;
+                            doctor: {
+                                mdcnLicenseNumber: string;
+                                specialty: string | null;
+                                /** @enum {string} */
+                                verificationStatus: "PENDING" | "VERIFIED" | "REJECTED";
+                                onDuty: boolean;
+                            } | null;
+                            memberships: {
+                                hospitalId: string;
+                                hospital: string;
+                                /** @enum {string} */
+                                role: "ADMIN" | "STAFF" | "DOCTOR";
+                                active: boolean;
+                            }[];
+                            counts: {
+                                consultationsAsPatient: number;
+                                consultationsAsDoctor: number;
+                                prescriptionsIssued: number;
+                                payments: number;
+                            };
+                            sessions: {
+                                id: string;
+                                userAgent: string | null;
+                                ip: string | null;
+                                startedAt: string;
+                                expiresAt: string;
+                            }[];
+                            recentActivity: {
+                                id: string;
+                                action: string;
+                                resourceType: string | null;
+                                ip: string | null;
+                                at: string;
+                            }[];
+                            notes: {
+                                id: string;
+                                body: string;
+                                author: string;
+                                createdAt: string;
+                            }[];
+                        };
+                    };
+                };
+                /** @description Validation error */
+                400: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content?: never;
+                };
+                /** @description Not signed in */
+                401: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content?: never;
+                };
+                /** @description Not allowed */
+                403: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content?: never;
+                };
+            };
+        };
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/admin/users/{id}/notes": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Add an internal note to an account (visible to administrators only; notes cannot be edited or deleted) */
+        post: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    id: string;
+                };
+                cookie?: never;
+            };
+            requestBody?: {
+                content: {
+                    "application/json": {
+                        body: string;
+                    };
+                };
+            };
+            responses: {
+                /** @description Success */
+                201: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            id: string;
+                            body: string;
+                            author: string;
+                            createdAt: string;
+                        };
+                    };
+                };
+                /** @description Validation error */
+                400: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content?: never;
+                };
+                /** @description Not signed in */
+                401: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content?: never;
+                };
+                /** @description Not allowed */
+                403: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content?: never;
+                };
+            };
+        };
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/admin/users/{id}/sign-out": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Sign an account out of every device (e.g. a lost phone or suspected compromise) */
+        post: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    id: string;
+                };
+                cookie?: never;
+            };
+            requestBody?: {
+                content: {
+                    "application/json": {
+                        reason: string;
+                    };
+                };
+            };
+            responses: {
+                /** @description Success */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            /** @enum {boolean} */
+                            ok: true;
+                            sessionsEnded: number;
+                        };
+                    };
+                };
+                /** @description Validation error */
+                400: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content?: never;
+                };
+                /** @description Not signed in */
+                401: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content?: never;
+                };
+                /** @description Not allowed */
+                403: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content?: never;
+                };
+            };
+        };
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/admin/analytics/overview": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Headline KPIs with comparison and a time series */
+        get: {
+            parameters: {
+                query?: {
+                    period?: "today" | "last_7" | "last_30" | "last_90" | "month" | "quarter" | "year" | "custom";
+                    from?: string;
+                    to?: string;
+                    compare?: "none" | "previous_period" | "previous_year";
+                    groupBy?: "auto" | "day" | "week" | "month";
+                };
+                header?: never;
+                path?: never;
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description Success */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            range: {
+                                /** @enum {string} */
+                                period: "today" | "last_7" | "last_30" | "last_90" | "month" | "quarter" | "year" | "custom";
+                                from: string;
+                                to: string;
+                                days: number;
+                                /** @enum {string} */
+                                groupBy: "day" | "week" | "month";
+                                /** @enum {string} */
+                                compare: "none" | "previous_period" | "previous_year";
+                                previousFrom: string | null;
+                                previousTo: string | null;
+                                /** @enum {string} */
+                                tz: "Africa/Lagos";
+                            };
+                            kpis: {
+                                newPatients: {
+                                    current: number | null;
+                                    previous: number | null;
+                                    change: number | null;
+                                    changePct: number | null;
+                                };
+                                activePatients: {
+                                    current: number | null;
+                                    previous: number | null;
+                                    change: number | null;
+                                    changePct: number | null;
+                                };
+                                consultations: {
+                                    current: number | null;
+                                    previous: number | null;
+                                    change: number | null;
+                                    changePct: number | null;
+                                };
+                                emergencies: {
+                                    current: number | null;
+                                    previous: number | null;
+                                    change: number | null;
+                                    changePct: number | null;
+                                };
+                                reachedDoctor: {
+                                    current: number | null;
+                                    previous: number | null;
+                                    change: number | null;
+                                    changePct: number | null;
+                                };
+                                reachedDoctorPct: {
+                                    current: number | null;
+                                    previous: number | null;
+                                    change: number | null;
+                                    changePct: number | null;
+                                };
+                                aiResolvedPct: {
+                                    current: number | null;
+                                    previous: number | null;
+                                    change: number | null;
+                                    changePct: number | null;
+                                };
+                                prescriptions: {
+                                    current: number | null;
+                                    previous: number | null;
+                                    change: number | null;
+                                    changePct: number | null;
+                                };
+                                appointments: {
+                                    current: number | null;
+                                    previous: number | null;
+                                    change: number | null;
+                                    changePct: number | null;
+                                };
+                                revenueKobo: {
+                                    current: number | null;
+                                    previous: number | null;
+                                    change: number | null;
+                                    changePct: number | null;
+                                };
+                                doctorsVerified: {
+                                    current: number | null;
+                                    previous: number | null;
+                                    change: number | null;
+                                    changePct: number | null;
+                                };
+                                hospitalsVerified: {
+                                    current: number | null;
+                                    previous: number | null;
+                                    change: number | null;
+                                    changePct: number | null;
+                                };
+                            };
+                            series: {
+                                bucket: string;
+                                consultations: number;
+                                emergencies: number;
+                                withDoctor: number;
+                                revenueKobo: number;
+                            }[];
+                        };
+                    };
+                };
+                /** @description Validation error */
+                400: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content?: never;
+                };
+                /** @description Not signed in */
+                401: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content?: never;
+                };
+                /** @description Not allowed */
+                403: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content?: never;
+                };
+            };
+        };
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/admin/analytics/clinical": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Triage mix, red flags, languages, channels and a weekday × hour demand heatmap */
+        get: {
+            parameters: {
+                query?: {
+                    period?: "today" | "last_7" | "last_30" | "last_90" | "month" | "quarter" | "year" | "custom";
+                    from?: string;
+                    to?: string;
+                    compare?: "none" | "previous_period" | "previous_year";
+                    groupBy?: "auto" | "day" | "week" | "month";
+                };
+                header?: never;
+                path?: never;
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description Success */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            range: {
+                                /** @enum {string} */
+                                period: "today" | "last_7" | "last_30" | "last_90" | "month" | "quarter" | "year" | "custom";
+                                from: string;
+                                to: string;
+                                days: number;
+                                /** @enum {string} */
+                                groupBy: "day" | "week" | "month";
+                                /** @enum {string} */
+                                compare: "none" | "previous_period" | "previous_year";
+                                previousFrom: string | null;
+                                previousTo: string | null;
+                                /** @enum {string} */
+                                tz: "Africa/Lagos";
+                            };
+                            triageMix: {
+                                [key: string]: {
+                                    current: number | null;
+                                    previous: number | null;
+                                    change: number | null;
+                                    changePct: number | null;
+                                };
+                            };
+                            triageOverTime: {
+                                bucket: string;
+                                RED: number;
+                                ORANGE: number;
+                                YELLOW: number;
+                                GREEN: number;
+                            }[];
+                            handoffRatePct: number | null;
+                            topRedFlags: {
+                                flag: string;
+                                consultations: number;
+                            }[];
+                            languages: {
+                                language: string;
+                                consultations: number;
+                            }[];
+                            channels: {
+                                channel: string;
+                                consultations: number;
+                            }[];
+                            demandHeatmap: number[][];
+                        };
+                    };
+                };
+                /** @description Validation error */
+                400: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content?: never;
+                };
+                /** @description Not signed in */
+                401: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content?: never;
+                };
+                /** @description Not allowed */
+                403: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content?: never;
+                };
+            };
+        };
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/admin/analytics/operations": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Doctor response times (p50/p90), SLA compliance and escalation by triage level, plus the live queue */
+        get: {
+            parameters: {
+                query?: {
+                    period?: "today" | "last_7" | "last_30" | "last_90" | "month" | "quarter" | "year" | "custom";
+                    from?: string;
+                    to?: string;
+                    compare?: "none" | "previous_period" | "previous_year";
+                    groupBy?: "auto" | "day" | "week" | "month";
+                };
+                header?: never;
+                path?: never;
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description Success */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            range: {
+                                /** @enum {string} */
+                                period: "today" | "last_7" | "last_30" | "last_90" | "month" | "quarter" | "year" | "custom";
+                                from: string;
+                                to: string;
+                                days: number;
+                                /** @enum {string} */
+                                groupBy: "day" | "week" | "month";
+                                /** @enum {string} */
+                                compare: "none" | "previous_period" | "previous_year";
+                                previousFrom: string | null;
+                                previousTo: string | null;
+                                /** @enum {string} */
+                                tz: "Africa/Lagos";
+                            };
+                            overall: {
+                                timeToAccept: {
+                                    p50: {
+                                        current: number | null;
+                                        previous: number | null;
+                                        change: number | null;
+                                        changePct: number | null;
+                                    };
+                                    p90: {
+                                        current: number | null;
+                                        previous: number | null;
+                                        change: number | null;
+                                        changePct: number | null;
+                                    };
+                                    n: number;
+                                };
+                                slaMetPct: {
+                                    current: number | null;
+                                    previous: number | null;
+                                    change: number | null;
+                                    changePct: number | null;
+                                };
+                                escalatedPct: {
+                                    current: number | null;
+                                    previous: number | null;
+                                    change: number | null;
+                                    changePct: number | null;
+                                };
+                                handoffs: {
+                                    current: number | null;
+                                    previous: number | null;
+                                    change: number | null;
+                                    changePct: number | null;
+                                };
+                            };
+                            byLevel: {
+                                RED: {
+                                    slaMinutes: number;
+                                    timeToAcceptSeconds: {
+                                        n: number;
+                                        avg: number | null;
+                                        p50: number | null;
+                                        p90: number | null;
+                                    };
+                                    slaMetPct: number | null;
+                                    escalatedPct: number | null;
+                                    handoffs: number;
+                                    unanswered: number;
+                                };
+                                ORANGE: {
+                                    slaMinutes: number;
+                                    timeToAcceptSeconds: {
+                                        n: number;
+                                        avg: number | null;
+                                        p50: number | null;
+                                        p90: number | null;
+                                    };
+                                    slaMetPct: number | null;
+                                    escalatedPct: number | null;
+                                    handoffs: number;
+                                    unanswered: number;
+                                };
+                                YELLOW: {
+                                    slaMinutes: number;
+                                    timeToAcceptSeconds: {
+                                        n: number;
+                                        avg: number | null;
+                                        p50: number | null;
+                                        p90: number | null;
+                                    };
+                                    slaMetPct: number | null;
+                                    escalatedPct: number | null;
+                                    handoffs: number;
+                                    unanswered: number;
+                                };
+                                GREEN: {
+                                    slaMinutes: number;
+                                    timeToAcceptSeconds: {
+                                        n: number;
+                                        avg: number | null;
+                                        p50: number | null;
+                                        p90: number | null;
+                                    };
+                                    slaMetPct: number | null;
+                                    escalatedPct: number | null;
+                                    handoffs: number;
+                                    unanswered: number;
+                                };
+                            };
+                            live: {
+                                waiting: {
+                                    /** @enum {string} */
+                                    level: "RED" | "ORANGE" | "YELLOW" | "GREEN";
+                                    waiting: number;
+                                    overdue: number;
+                                }[];
+                                oldestWaitingMinutes: number | null;
+                                doctorsOnDuty: number;
+                                verifiedDoctors: number;
+                            };
+                        };
+                    };
+                };
+                /** @description Validation error */
+                400: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content?: never;
+                };
+                /** @description Not signed in */
+                401: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content?: never;
+                };
+                /** @description Not allowed */
+                403: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content?: never;
+                };
+            };
+        };
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/admin/analytics/funnel": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Patient journey funnel for the cohort that signed up in the period */
+        get: {
+            parameters: {
+                query?: {
+                    period?: "today" | "last_7" | "last_30" | "last_90" | "month" | "quarter" | "year" | "custom";
+                    from?: string;
+                    to?: string;
+                    compare?: "none" | "previous_period" | "previous_year";
+                    groupBy?: "auto" | "day" | "week" | "month";
+                };
+                header?: never;
+                path?: never;
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description Success */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            range: {
+                                /** @enum {string} */
+                                period: "today" | "last_7" | "last_30" | "last_90" | "month" | "quarter" | "year" | "custom";
+                                from: string;
+                                to: string;
+                                days: number;
+                                /** @enum {string} */
+                                groupBy: "day" | "week" | "month";
+                                /** @enum {string} */
+                                compare: "none" | "previous_period" | "previous_year";
+                                previousFrom: string | null;
+                                previousTo: string | null;
+                                /** @enum {string} */
+                                tz: "Africa/Lagos";
+                            };
+                            steps: {
+                                key: string;
+                                label: string;
+                                count: {
+                                    current: number | null;
+                                    previous: number | null;
+                                    change: number | null;
+                                    changePct: number | null;
+                                };
+                                fromPreviousStepPct: number | null;
+                                fromStartPct: number | null;
+                            }[];
+                        };
+                    };
+                };
+                /** @description Validation error */
+                400: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content?: never;
+                };
+                /** @description Not signed in */
+                401: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content?: never;
+                };
+                /** @description Not allowed */
+                403: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content?: never;
+                };
+            };
+        };
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/admin/analytics/geography": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Demand and supply by state: patients, consultations, hospitals and on-duty doctors */
+        get: {
+            parameters: {
+                query?: {
+                    period?: "today" | "last_7" | "last_30" | "last_90" | "month" | "quarter" | "year" | "custom";
+                    from?: string;
+                    to?: string;
+                    compare?: "none" | "previous_period" | "previous_year";
+                    groupBy?: "auto" | "day" | "week" | "month";
+                };
+                header?: never;
+                path?: never;
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description Success */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            range: {
+                                /** @enum {string} */
+                                period: "today" | "last_7" | "last_30" | "last_90" | "month" | "quarter" | "year" | "custom";
+                                from: string;
+                                to: string;
+                                days: number;
+                                /** @enum {string} */
+                                groupBy: "day" | "week" | "month";
+                                /** @enum {string} */
+                                compare: "none" | "previous_period" | "previous_year";
+                                previousFrom: string | null;
+                                previousTo: string | null;
+                                /** @enum {string} */
+                                tz: "Africa/Lagos";
+                            };
+                            rows: {
+                                state: string;
+                                patients: number;
+                                consultations: number;
+                                emergencies: number;
+                                hospitals: number;
+                                doctorsOnDuty: number;
+                                loadPerDoctor: number | null;
+                            }[];
+                        };
+                    };
+                };
+                /** @description Validation error */
+                400: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content?: never;
+                };
+                /** @description Not signed in */
+                401: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content?: never;
+                };
+                /** @description Not allowed */
+                403: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content?: never;
+                };
+            };
+        };
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/admin/analytics/leaderboards": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Hospital and doctor performance tables */
+        get: {
+            parameters: {
+                query?: {
+                    period?: "today" | "last_7" | "last_30" | "last_90" | "month" | "quarter" | "year" | "custom";
+                    from?: string;
+                    to?: string;
+                    compare?: "none" | "previous_period" | "previous_year";
+                    groupBy?: "auto" | "day" | "week" | "month";
+                };
+                header?: never;
+                path?: never;
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description Success */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            range: {
+                                /** @enum {string} */
+                                period: "today" | "last_7" | "last_30" | "last_90" | "month" | "quarter" | "year" | "custom";
+                                from: string;
+                                to: string;
+                                days: number;
+                                /** @enum {string} */
+                                groupBy: "day" | "week" | "month";
+                                /** @enum {string} */
+                                compare: "none" | "previous_period" | "previous_year";
+                                previousFrom: string | null;
+                                previousTo: string | null;
+                                /** @enum {string} */
+                                tz: "Africa/Lagos";
+                            };
+                            hospitals: {
+                                id: string;
+                                name: string;
+                                state: string | null;
+                                cases: number;
+                                emergencies: number;
+                                accepted: number;
+                                medianSecondsToAccept: number | null;
+                                slaMetPct: number | null;
+                                revenueKobo: number;
+                            }[];
+                            doctors: {
+                                id: string;
+                                name: string;
+                                casesAccepted: number;
+                                medianSecondsToAccept: number | null;
+                                slaMetPct: number | null;
+                                prescriptions: number;
+                            }[];
+                        };
+                    };
+                };
+                /** @description Validation error */
+                400: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content?: never;
+                };
+                /** @description Not signed in */
+                401: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content?: never;
+                };
+                /** @description Not allowed */
+                403: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content?: never;
+                };
+            };
+        };
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/admin/analytics/revenue": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Consultation fees collected, failures and emergency waivers */
+        get: {
+            parameters: {
+                query?: {
+                    period?: "today" | "last_7" | "last_30" | "last_90" | "month" | "quarter" | "year" | "custom";
+                    from?: string;
+                    to?: string;
+                    compare?: "none" | "previous_period" | "previous_year";
+                    groupBy?: "auto" | "day" | "week" | "month";
+                };
+                header?: never;
+                path?: never;
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description Success */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            range: {
+                                /** @enum {string} */
+                                period: "today" | "last_7" | "last_30" | "last_90" | "month" | "quarter" | "year" | "custom";
+                                from: string;
+                                to: string;
+                                days: number;
+                                /** @enum {string} */
+                                groupBy: "day" | "week" | "month";
+                                /** @enum {string} */
+                                compare: "none" | "previous_period" | "previous_year";
+                                previousFrom: string | null;
+                                previousTo: string | null;
+                                /** @enum {string} */
+                                tz: "Africa/Lagos";
+                            };
+                            totals: {
+                                revenueKobo: {
+                                    current: number | null;
+                                    previous: number | null;
+                                    change: number | null;
+                                    changePct: number | null;
+                                };
+                                payments: {
+                                    current: number | null;
+                                    previous: number | null;
+                                    change: number | null;
+                                    changePct: number | null;
+                                };
+                                averageFeeKobo: {
+                                    current: number | null;
+                                    previous: number | null;
+                                    change: number | null;
+                                    changePct: number | null;
+                                };
+                                failed: {
+                                    current: number | null;
+                                    previous: number | null;
+                                    change: number | null;
+                                    changePct: number | null;
+                                };
+                                failureRatePct: {
+                                    current: number | null;
+                                    previous: number | null;
+                                    change: number | null;
+                                    changePct: number | null;
+                                };
+                                emergenciesWaived: {
+                                    current: number | null;
+                                    previous: number | null;
+                                    change: number | null;
+                                    changePct: number | null;
+                                };
+                            };
+                            series: {
+                                bucket: string;
+                                revenueKobo: number;
+                                payments: number;
+                            }[];
+                        };
+                    };
+                };
+                /** @description Validation error */
+                400: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content?: never;
+                };
+                /** @description Not signed in */
+                401: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content?: never;
+                };
+                /** @description Not allowed */
+                403: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content?: never;
+                };
+            };
+        };
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/admin/analytics/export": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Download one analytics table as CSV (the export is audited) */
+        get: {
+            parameters: {
+                query: {
+                    period?: "today" | "last_7" | "last_30" | "last_90" | "month" | "quarter" | "year" | "custom";
+                    from?: string;
+                    to?: string;
+                    compare?: "none" | "previous_period" | "previous_year";
+                    groupBy?: "auto" | "day" | "week" | "month";
+                    table: "timeseries" | "funnel" | "geography" | "hospitals" | "doctors" | "revenue";
+                };
+                header?: never;
+                path?: never;
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description Success */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content?: never;
+                };
+                /** @description Validation error */
+                400: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content?: never;
+                };
+                /** @description Not signed in */
+                401: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content?: never;
+                };
+                /** @description Not allowed */
+                403: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content?: never;
+                };
+            };
+        };
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/admin/attention": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Work queue for administrators, oldest first, with ageing badges against the admin SLAs */
+        get: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path?: never;
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description Success */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            hospitalsToVerify: {
+                                id: string;
+                                name: string;
+                                location: string | null;
+                                documents: number;
+                                /** @enum {string} */
+                                state: "ok" | "due_soon" | "breached";
+                                ageHours: number;
+                                dueAt: string;
+                            }[];
+                            doctorsToVerify: {
+                                id: string;
+                                name: string;
+                                mdcn: string;
+                                hospitals: string[];
+                                /** @enum {string} */
+                                state: "ok" | "due_soon" | "breached";
+                                ageHours: number;
+                                dueAt: string;
+                            }[];
+                            overdueCases: {
+                                encounterId: string;
+                                title: string;
+                                /** @enum {string} */
+                                triageLevel: "RED" | "ORANGE" | "YELLOW" | "GREEN";
+                                escalations: number;
+                                waitingMinutes: number;
+                            }[];
+                            failedPaymentsLast7Days: number;
+                            sla: {
+                                hospitalReviewHours: number;
+                                doctorLicenceReviewHours: number;
+                                handoffMinutes: {
+                                    [key: string]: number;
+                                };
+                            };
+                        };
+                    };
+                };
+                /** @description Validation error */
+                400: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content?: never;
+                };
+                /** @description Not signed in */
+                401: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content?: never;
+                };
+                /** @description Not allowed */
+                403: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content?: never;
+                };
+            };
+        };
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
 }
 export type webhooks = Record<string, never>;
 export interface components {
