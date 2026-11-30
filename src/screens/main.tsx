@@ -1,5 +1,5 @@
 import { useState } from 'react';
-import { Alert, Image, Linking, Platform, Pressable, ScrollView, Switch, View } from 'react-native';
+import { Alert, Image, Linking, Modal, Platform, Pressable, ScrollView, Switch, View } from 'react-native';
 import { router, useLocalSearchParams } from 'expo-router';
 import { useTranslation } from 'react-i18next';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
@@ -46,7 +46,7 @@ export function Home() {
   const me = useMe();
   if (me.role === 'PATIENT') return <PatientHome />;
   if (me.role === 'DOCTOR') return <DoctorHome />;
-  if (me.role === 'PLATFORM_ADMIN') return <AdminHome />;
+  if (me.role === 'PLATFORM_ADMIN' || me.role === 'SUPER_ADMIN') return <AdminHome />;
   return <HospitalHome />;
 }
 
@@ -272,14 +272,31 @@ export function PatientRecord() {
   const q = useQuery({ queryKey: ['patient-record', id], queryFn: async () => unwrap(await api.GET('/api/v1/clinical/patients/{id}', { params: { path: { id } } })) });
   if (q.isLoading) return <Loader />;
   if (!q.data) return <Screen><ErrorText error={q.error ?? new Error('Not found')} /></Screen>;
-  const { patient, profile, encounters } = q.data;
-  const row = (k: string, v: unknown) => <View style={{ flexDirection: 'row', justifyContent: 'space-between', paddingVertical: 4 }}><T color={colors.muted} size={14}>{k}</T><T size={14}>{v == null || v === '' ? '—' : String(v)}</T></View>;
+  const { patient, profile, encounters, prescriptions, appointments, basisLabel } = q.data;
+  const row = (k: string, v: unknown) => <View style={{ flexDirection: 'row', justifyContent: 'space-between', paddingVertical: 4, gap: 12 }}><T color={colors.muted} size={14}>{k}</T><T size={14} style={{ flexShrink: 1, textAlign: 'right' }}>{v == null || v === '' ? '—' : String(v)}</T></View>;
   return (
     <Screen>
       <H1>{patient.firstName} {patient.lastName}</H1>
-      <Sub>Every view of this record is logged and visible to the patient.</Sub>
-      <Card style={{ marginBottom: 12 }}>{row('Age', profile?.ageYears)}{row('Sex', profile?.sex)}{row('Genotype', profile?.genotype)}{row('Blood group', profile?.bloodGroup)}{row('Allergies', profile?.allergies.map((a) => a.substance).join(', '))}{row('Medicines', profile?.medications.map((m) => m.name).join(', '))}{row('Conditions', profile?.conditions.map((c) => c.name).join(', '))}</Card>
-      {encounters.map((e) => <EncounterRow key={e.id} e={e} />)}
+      <View style={{ backgroundColor: '#ecfdf3', padding: 10, borderRadius: 8, marginBottom: 14 }}>
+        <T size={13} color="#067647"><T size={13} weight="bold" color="#067647">Access basis: </T>{basisLabel}. This view is recorded and visible to the patient.</T>
+      </View>
+      <Card style={{ marginBottom: 12 }}>
+        {row('Age', profile?.ageYears)}{row('Sex', profile?.sex?.toLowerCase())}{row('Genotype', profile?.genotype)}{row('Blood group', profile?.bloodGroup)}
+        {row('Allergies', profile?.allergies.map((a) => a.substance).join(', '))}{row('Medicines', profile?.medications.map((m) => m.name).join(', '))}{row('Conditions', profile?.conditions.map((c) => c.name).join(', '))}
+        {row('Emergency contact', profile?.emergencyContactName ? `${profile.emergencyContactName} ${profile.emergencyContactPhone ?? ''}` : null)}
+      </Card>
+      <T weight="bold" size={18} style={{ marginBottom: 4 }}>Consultations</T>
+      {encounters.map((e) => (
+        <View key={e.id} style={{ borderBottomWidth: 1, borderColor: colors.line, paddingBottom: 8 }}>
+          <EncounterRow e={e} />
+          {e.summary && <T size={13} color={colors.muted}>Note: {e.summary.presenting_complaint}{e.summary.red_flags.length ? ` · red flags: ${e.summary.red_flags.join(', ')}` : ''}</T>}
+          {!!e.triage.length && <T size={12} color={colors.muted}>Triage: {e.triage.map((t) => t.level).join(' → ')}</T>}
+        </View>
+      ))}
+      <T weight="bold" size={18} style={{ marginTop: 16, marginBottom: 4 }}>Prescriptions</T>
+      {!prescriptions.length ? <T color={colors.muted}>None.</T> : prescriptions.map((p) => <T key={p.id} size={14} style={{ marginBottom: 4 }}>• {fmtDateTime(p.issuedAt)} — {p.items.map((i) => `${i.drugName} ${i.dose}, ${i.frequency}`).join('; ')}{p.revokedAt ? ' (revoked)' : ''}</T>)}
+      <T weight="bold" size={18} style={{ marginTop: 16, marginBottom: 4 }}>Appointments</T>
+      {!appointments.length ? <T color={colors.muted}>None.</T> : appointments.map((a) => <T key={a.id} size={14}>• {fmtDateTime(a.startsAt)} · {a.doctorName} · {a.status.toLowerCase()}</T>)}
     </Screen>
   );
 }
@@ -442,22 +459,143 @@ export function AdminVerify() {
   );
 }
 
+type UserAction = 'SUSPENDED' | 'ACTIVE' | 'DELETE' | 'PROMOTE' | 'DEMOTE';
+const ACTION_TITLE: Record<UserAction, string> = { SUSPENDED: 'Suspend account', ACTIVE: 'Reactivate account', DELETE: 'Delete account', PROMOTE: 'Make administrator', DEMOTE: 'Remove administrator' };
+
+/** Shows only actions the API allows: super admin is protected; only the super admin manages admins. */
 export function AdminUsers() {
+  const me = useMe();
+  const isSuper = me.role === 'SUPER_ADMIN';
   const qc = useQueryClient();
   const [q, setQ] = useState('');
+  const [target, setTarget] = useState<{ id: string; email: string; action: UserAction } | null>(null);
+  const [reason, setReason] = useState('');
   const users = useQuery({ queryKey: ['admin-users', q], queryFn: async () => unwrap(await api.GET('/api/v1/admin/users', { params: { query: { page: 1, pageSize: 50, q: q || undefined } } })) });
-  const act = useMutation({ mutationFn: async (v: { id: string; status: 'ACTIVE' | 'SUSPENDED' }) => unwrap(await api.POST('/api/v1/admin/users/{id}/status', { params: { path: { id: v.id } }, body: { status: v.status, reason: 'Changed from mobile admin console' } })), onSuccess: () => void qc.invalidateQueries({ queryKey: ['admin-users'] }), onError: errAlert });
+  const act = useMutation({
+    mutationFn: async () => {
+      if (!target) return;
+      const req = { params: { path: { id: target.id } }, body: { reason } };
+      if (target.action === 'DELETE') return unwrap(await api.POST('/api/v1/admin/users/{id}/delete', req));
+      if (target.action === 'PROMOTE') return unwrap(await api.POST('/api/v1/admin/users/{id}/promote', req));
+      if (target.action === 'DEMOTE') return unwrap(await api.POST('/api/v1/admin/users/{id}/demote', req));
+      return unwrap(await api.POST('/api/v1/admin/users/{id}/status', { params: { path: { id: target.id } }, body: { status: target.action, reason } }));
+    },
+    onSuccess: () => { setTarget(null); setReason(''); void qc.invalidateQueries({ queryKey: ['admin-users'] }); },
+    onError: errAlert,
+  });
+  const link = (label: string, onPress: () => void, color: string = colors.ink) => <Pressable key={label} onPress={onPress} style={{ paddingVertical: 4 }}><T size={13} color={color}>{label}</T></Pressable>;
   return (
     <Screen>
       <H1>Users</H1>
+      {isSuper && <Sub>You are the super admin: you can promote users to administrator.</Sub>}
       <Field label="Search" value={q} onChangeText={setQ} autoCapitalize="none" />
-      <ScrollView>{users.data?.items.map((u) => (
-        <View key={u.id} style={{ paddingVertical: 10, borderBottomWidth: 1, borderColor: colors.line, flexDirection: 'row', alignItems: 'center' }}>
-          <View style={{ flex: 1 }}><T weight="bold" size={14}>{u.firstName} {u.lastName}</T><T size={12} color={colors.muted}>{u.email} · {u.role} · {u.status.toLowerCase()}</T></View>
-          {u.status === 'ACTIVE' && <Pressable onPress={() => Alert.alert('Suspend account?', u.email, [{ text: 'Cancel' }, { text: 'Suspend', style: 'destructive', onPress: () => act.mutate({ id: u.id, status: 'SUSPENDED' }) }])}><T color={colors.red} size={13}>Suspend</T></Pressable>}
-          {u.status === 'SUSPENDED' && <Pressable onPress={() => act.mutate({ id: u.id, status: 'ACTIVE' })}><T size={13}>Reactivate</T></Pressable>}
+      {users.data?.items.map((u) => {
+        const protectedRow = u.id === me.id || u.role === 'SUPER_ADMIN' || (u.role === 'PLATFORM_ADMIN' && !isSuper) || u.status === 'DEACTIVATED';
+        const open = (action: UserAction) => setTarget({ id: u.id, email: u.email, action });
+        return (
+          <View key={u.id} style={{ paddingVertical: 10, borderBottomWidth: 1, borderColor: colors.line }}>
+            <T weight="bold" size={14}>{u.firstName} {u.lastName}{u.id === me.id ? ' (you)' : ''}</T>
+            <T size={12} color={colors.muted}>{u.email} · {u.role.replace('_', ' ').toLowerCase()} · {u.status.toLowerCase()}</T>
+            {protectedRow ? <T size={12} color={colors.muted}>{u.role === 'SUPER_ADMIN' ? 'Protected' : u.role === 'PLATFORM_ADMIN' && u.id !== me.id ? 'Super admin only' : ''}</T> : (
+              <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 14 }}>
+                {isSuper && u.role !== 'PLATFORM_ADMIN' && u.status === 'ACTIVE' && link('Make admin', () => open('PROMOTE'))}
+                {isSuper && u.role === 'PLATFORM_ADMIN' && link('Remove admin', () => open('DEMOTE'))}
+                {u.status === 'ACTIVE' && link('Suspend', () => open('SUSPENDED'), colors.red)}
+                {u.status === 'SUSPENDED' && link('Reactivate', () => open('ACTIVE'))}
+                {link('Delete', () => open('DELETE'), colors.red)}
+              </View>
+            )}
+          </View>
+        );
+      })}
+      <Modal visible={!!target} transparent animationType="slide" onRequestClose={() => setTarget(null)}>
+        <View style={{ flex: 1, justifyContent: 'flex-end', backgroundColor: 'rgba(0,0,0,0.3)' }}>
+          <View style={{ backgroundColor: colors.white, padding: 20, borderTopLeftRadius: 24, borderTopRightRadius: 24 }}>
+            <T weight="bold" size={18}>{target ? ACTION_TITLE[target.action] : ''}</T>
+            <T size={13} color={colors.muted} style={{ marginBottom: 12 }}>{target?.email}</T>
+            <Field label="Reason (recorded in the audit log)" value={reason} onChangeText={setReason} multiline />
+            <Button title="Confirm" variant={target?.action === 'DELETE' || target?.action === 'SUSPENDED' ? 'danger' : 'primary'} disabled={reason.trim().length < 3} loading={act.isPending} onPress={() => act.mutate()} />
+            <Button title="Cancel" variant="ghost" onPress={() => setTarget(null)} />
+          </View>
         </View>
-      ))}</ScrollView>
+      </Modal>
     </Screen>
   );
+}
+
+/** Audit trail for platform admins: hash-chain integrity status and a searchable list. */
+export function AdminAudit() {
+  const [who, setWho] = useState('');
+  const [patient, setPatient] = useState('');
+  const [clinicalOnly, setClinicalOnly] = useState(false);
+  const [openId, setOpenId] = useState<string | null>(null);
+  const verify = useQuery({ queryKey: ['audit-verify'], queryFn: async () => unwrap(await api.GET('/api/v1/admin/audit/verify')) });
+  const list = useQuery({
+    queryKey: ['audit', who, patient, clinicalOnly],
+    queryFn: async () => unwrap(await api.GET('/api/v1/admin/audit', { params: { query: { page: 1, pageSize: 50, actor: who || undefined, patient: patient || undefined, clinicalOnly: clinicalOnly || undefined } } })),
+  });
+  const ok = verify.data?.ok;
+  return (
+    <Screen>
+      <H1>Audit trail</H1>
+      <Sub>Every sign-in, record view and change. Entries can't be edited, and viewing this screen is recorded.</Sub>
+      <Card style={{ marginBottom: 14, backgroundColor: ok === false ? colors.redBg : '#ecfdf3' }} onPress={() => void verify.refetch()}>
+        <T weight="bold" color={ok === false ? colors.red : '#067647'}>{verify.isLoading ? 'Verifying…' : ok ? 'Chain intact' : ok === false ? 'Tampering detected' : 'Could not verify'}</T>
+        <T size={13} color={colors.muted}>
+          {ok ? `${verify.data!.checked} entries verified — none edited, inserted or removed.` : ok === false ? `At entry #${verify.data!.firstBrokenId}: ${verify.data!.problem}` : ''} Tap to re-check.
+        </T>
+      </Card>
+      <Field label="Who" value={who} onChangeText={setWho} autoCapitalize="none" placeholder="Name or email" />
+      <Field label="Patient" value={patient} onChangeText={setPatient} autoCapitalize="none" placeholder="Name or email" />
+      <View style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', marginBottom: 10 }}><T size={14}>Health data only</T><Switch value={clinicalOnly} onValueChange={setClinicalOnly} /></View>
+      {list.isLoading ? <Loader /> : list.error ? <ErrorText error={list.error} /> : !list.data?.items.length ? <Empty text="No entries." /> : (
+        <>
+          <T size={12} color={colors.muted}>{list.data.total} entries · newest first</T>
+          {list.data.items.map((r) => (
+            <Pressable key={r.id} onPress={() => setOpenId(openId === r.id ? null : r.id)} style={{ paddingVertical: 10, borderBottomWidth: 1, borderColor: colors.line }}>
+              <View style={{ flexDirection: 'row', gap: 6, alignItems: 'center' }}><T weight="bold" size={14} style={{ flex: 1 }}>{r.description}</T>{r.clinical && <Pill label="health data" tone="orange" />}</View>
+              <T size={13}>{r.actor ? `${r.actor.name} (${r.actor.role.replace('_', ' ').toLowerCase()})` : 'System'}{r.patient ? ` → ${r.patient.name}` : ''}</T>
+              <T size={12} color={colors.muted}>{fmtDateTime(r.at)} · {r.ip ?? 'no IP'}</T>
+              {openId === r.id && (
+                <View style={{ marginTop: 6, backgroundColor: colors.surface, padding: 8, borderRadius: 6 }}>
+                  <T size={11} color={colors.muted}>{r.action} · #{r.id}</T>
+                  {r.metadata !== null && <T size={11}>{JSON.stringify(r.metadata)}</T>}
+                  <T size={10} color={colors.muted}>hash {r.hash ?? 'not chained'}</T>
+                </View>
+              )}
+            </Pressable>
+          ))}
+        </>
+      )}
+    </Screen>
+  );
+}
+
+/** Doctors: patients they treated plus patients who shared their full record with the doctor's hospital. */
+export function MyPatients() {
+  const [q, setQ] = useState('');
+  const list = useQuery({ queryKey: ['my-patients', q], queryFn: async () => unwrap(await api.GET('/api/v1/clinical/patients', { params: { query: { q: q || undefined } } })) });
+  return (
+    <Screen>
+      <H1>My patients</H1>
+      <Sub>Patients you treated, and patients who shared their full record with your hospital.</Sub>
+      <Field label="Search" value={q} onChangeText={setQ} />
+      {list.isLoading ? <Loader /> : !list.data?.length ? <Empty text="No patients yet." /> : list.data.map((p) => (
+        <Pressable key={p.id} onPress={() => router.push(`/patient/${p.id}`)} style={{ paddingVertical: 12, borderBottomWidth: 1, borderColor: colors.line, flexDirection: 'row', gap: 10 }}>
+          <View style={{ flex: 1 }}>
+            <T weight="bold">{p.firstName} {p.lastName}</T>
+            <T size={13} color={colors.muted}>{[p.ageYears !== null ? `${p.ageYears} yrs` : null, p.sex?.toLowerCase(), `${p.consultations} consultation(s)`].filter(Boolean).join(' · ')}</T>
+            <T size={12} color={colors.muted}>{p.basis === 'TREATING_DOCTOR' ? 'Your patient' : 'Shared with your hospital'}{p.lastSeenAt ? ` · ${timeAgo(p.lastSeenAt)}` : ''}</T>
+          </View>
+          <TriagePill level={p.lastTriageLevel} />
+        </Pressable>
+      ))}
+    </Screen>
+  );
+}
+
+/** The Patients tab: doctors see "My patients"; hospital staff see the hospital's consenting patients. */
+export function PatientsTab() {
+  const me = useMe();
+  return me.role === 'DOCTOR' ? <MyPatients /> : <HospitalPatients />;
 }
