@@ -2016,6 +2016,7 @@ export interface paths {
                         "application/json": {
                             at: string;
                             action: string;
+                            description: string;
                             actorName: string | null;
                             actorRole: string | null;
                         }[];
@@ -3453,6 +3454,15 @@ export interface paths {
                 query?: {
                     page?: number;
                     pageSize?: number;
+                    actor?: string;
+                    actorId?: string;
+                    patient?: string;
+                    patientId?: string;
+                    action?: string;
+                    resourceType?: string;
+                    from?: string;
+                    to?: string;
+                    clinicalOnly?: boolean | null;
                 };
                 header?: never;
                 path: {
@@ -3469,12 +3479,32 @@ export interface paths {
                     };
                     content: {
                         "application/json": {
-                            at: string;
-                            action: string;
-                            actorName: string;
-                            resourceType: string;
-                            resourceId: string | null;
-                        }[];
+                            items: {
+                                id: string;
+                                at: string;
+                                action: string;
+                                description: string;
+                                clinical: boolean;
+                                actor: {
+                                    id: string;
+                                    name: string;
+                                    email: string;
+                                    role: string;
+                                } | null;
+                                patient: {
+                                    id: string;
+                                    name: string;
+                                    email: string;
+                                } | null;
+                                resourceType: string;
+                                resourceId: string | null;
+                                ip: string | null;
+                                userAgent: string | null;
+                                metadata?: unknown;
+                                hash: string | null;
+                            }[];
+                            total: number;
+                        };
                     };
                 };
                 /** @description Validation error */
@@ -7008,15 +7038,21 @@ export interface paths {
             path?: never;
             cookie?: never;
         };
-        /** Audit log */
+        /** Audit log: who did what, to whose record, when and from where. Reading it is itself audited. */
         get: {
             parameters: {
                 query?: {
                     page?: number;
                     pageSize?: number;
+                    actor?: string;
                     actorId?: string;
+                    patient?: string;
                     patientId?: string;
                     action?: string;
+                    resourceType?: string;
+                    from?: string;
+                    to?: string;
+                    clinicalOnly?: boolean | null;
                 };
                 header?: never;
                 path?: never;
@@ -7031,17 +7067,163 @@ export interface paths {
                     };
                     content: {
                         "application/json": {
-                            id: string;
-                            at: string;
-                            actorId: string | null;
-                            actorRole: string | null;
-                            action: string;
-                            resourceType: string;
-                            resourceId: string | null;
-                            patientId: string | null;
-                            ip: string | null;
-                        }[];
+                            items: {
+                                id: string;
+                                at: string;
+                                action: string;
+                                description: string;
+                                clinical: boolean;
+                                actor: {
+                                    id: string;
+                                    name: string;
+                                    email: string;
+                                    role: string;
+                                } | null;
+                                patient: {
+                                    id: string;
+                                    name: string;
+                                    email: string;
+                                } | null;
+                                resourceType: string;
+                                resourceId: string | null;
+                                ip: string | null;
+                                userAgent: string | null;
+                                metadata?: unknown;
+                                hash: string | null;
+                            }[];
+                            total: number;
+                        };
                     };
+                };
+                /** @description Validation error */
+                400: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content?: never;
+                };
+                /** @description Not signed in */
+                401: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content?: never;
+                };
+                /** @description Not allowed */
+                403: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content?: never;
+                };
+            };
+        };
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/admin/audit/verify": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Recompute the audit hash chain and report whether any entry was altered, inserted or removed */
+        get: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path?: never;
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description Success */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            ok: boolean;
+                            checked: number;
+                            unchained: number;
+                            firstBrokenId: string | null;
+                            problem: string | null;
+                            lastHash: string | null;
+                            verifiedAt: string;
+                        };
+                    };
+                };
+                /** @description Validation error */
+                400: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content?: never;
+                };
+                /** @description Not signed in */
+                401: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content?: never;
+                };
+                /** @description Not allowed */
+                403: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content?: never;
+                };
+            };
+        };
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/admin/audit/export": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Download matching audit entries as CSV (up to 10,000 rows) */
+        get: {
+            parameters: {
+                query?: {
+                    actor?: string;
+                    actorId?: string;
+                    patient?: string;
+                    patientId?: string;
+                    action?: string;
+                    resourceType?: string;
+                    from?: string;
+                    to?: string;
+                    clinicalOnly?: boolean | null;
+                };
+                header?: never;
+                path?: never;
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description Success */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content?: never;
                 };
                 /** @description Validation error */
                 400: {

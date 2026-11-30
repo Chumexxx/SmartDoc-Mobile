@@ -27,6 +27,7 @@ export default function TabsLayout() {
       <Tabs.Screen name="team" options={{ title: 'Team', tabBarIcon: icon('☷'), href: show(['HOSPITAL_ADMIN']) }} />
       <Tabs.Screen name="verify" options={{ title: 'Verify', tabBarIcon: icon('✓'), href: show(['PLATFORM_ADMIN', 'SUPER_ADMIN']) }} />
       <Tabs.Screen name="users" options={{ title: 'Users', tabBarIcon: icon('☺'), href: show(['PLATFORM_ADMIN', 'SUPER_ADMIN']) }} />
+      <Tabs.Screen name="audit" options={{ title: 'Audit', tabBarIcon: icon('⛨'), href: show(['PLATFORM_ADMIN', 'SUPER_ADMIN']) }} />
       <Tabs.Screen name="notifications" options={{ title: t('nav.notifications'), tabBarIcon: icon('🔔') }} />
       <Tabs.Screen name="profile" options={{ title: t('nav.profile'), tabBarIcon: icon('◯') }} />
     </Tabs>
