@@ -46,7 +46,7 @@ export function Home() {
   const me = useMe();
   if (me.role === 'PATIENT') return <PatientHome />;
   if (me.role === 'DOCTOR') return <DoctorHome />;
-  if (me.role === 'PLATFORM_ADMIN' || me.role === 'SUPER_ADMIN') return <AdminHome />;
+  if (me.role === 'ADMIN' || me.role === 'SUPER_ADMIN') return <AdminHome />;
   return <HospitalHome />;
 }
 
@@ -490,16 +490,16 @@ export function AdminUsers() {
       {isSuper && <Sub>You are the super admin: you can promote users to administrator.</Sub>}
       <Field label="Search" value={q} onChangeText={setQ} autoCapitalize="none" />
       {users.data?.items.map((u) => {
-        const protectedRow = u.id === me.id || u.role === 'SUPER_ADMIN' || (u.role === 'PLATFORM_ADMIN' && !isSuper) || u.status === 'DEACTIVATED';
+        const protectedRow = u.id === me.id || u.role === 'SUPER_ADMIN' || (u.role === 'ADMIN' && !isSuper) || u.status === 'DEACTIVATED';
         const open = (action: UserAction) => setTarget({ id: u.id, email: u.email, action });
         return (
           <View key={u.id} style={{ paddingVertical: 10, borderBottomWidth: 1, borderColor: colors.line }}>
             <T weight="bold" size={14}>{u.firstName} {u.lastName}{u.id === me.id ? ' (you)' : ''}</T>
             <T size={12} color={colors.muted}>{u.email} · {u.role.replace('_', ' ').toLowerCase()} · {u.status.toLowerCase()}</T>
-            {protectedRow ? <T size={12} color={colors.muted}>{u.role === 'SUPER_ADMIN' ? 'Protected' : u.role === 'PLATFORM_ADMIN' && u.id !== me.id ? 'Super admin only' : ''}</T> : (
+            {protectedRow ? <T size={12} color={colors.muted}>{u.role === 'SUPER_ADMIN' ? 'Protected' : u.role === 'ADMIN' && u.id !== me.id ? 'Super admin only' : ''}</T> : (
               <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 14 }}>
-                {isSuper && u.role !== 'PLATFORM_ADMIN' && u.status === 'ACTIVE' && link('Make admin', () => open('PROMOTE'))}
-                {isSuper && u.role === 'PLATFORM_ADMIN' && link('Remove admin', () => open('DEMOTE'))}
+                {isSuper && u.role !== 'ADMIN' && u.status === 'ACTIVE' && link('Make admin', () => open('PROMOTE'))}
+                {isSuper && u.role === 'ADMIN' && link('Remove admin', () => open('DEMOTE'))}
                 {u.status === 'ACTIVE' && link('Suspend', () => open('SUSPENDED'), colors.red)}
                 {u.status === 'SUSPENDED' && link('Reactivate', () => open('ACTIVE'))}
                 {link('Delete', () => open('DELETE'), colors.red)}
