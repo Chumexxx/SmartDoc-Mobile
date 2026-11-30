@@ -272,13 +272,13 @@ export function PatientRecord() {
   const q = useQuery({ queryKey: ['patient-record', id], queryFn: async () => unwrap(await api.GET('/api/v1/clinical/patients/{id}', { params: { path: { id } } })) });
   if (q.isLoading) return <Loader />;
   if (!q.data) return <Screen><ErrorText error={q.error ?? new Error('Not found')} /></Screen>;
-  const { patient, profile, encounters, prescriptions, appointments, basisLabel } = q.data;
+  const { patient, profile, encounters, prescriptions, appointments, basisLabel, accessUntil } = q.data;
   const row = (k: string, v: unknown) => <View style={{ flexDirection: 'row', justifyContent: 'space-between', paddingVertical: 4, gap: 12 }}><T color={colors.muted} size={14}>{k}</T><T size={14} style={{ flexShrink: 1, textAlign: 'right' }}>{v == null || v === '' ? '—' : String(v)}</T></View>;
   return (
     <Screen>
       <H1>{patient.firstName} {patient.lastName}</H1>
       <View style={{ backgroundColor: '#ecfdf3', padding: 10, borderRadius: 8, marginBottom: 14 }}>
-        <T size={13} color="#067647"><T size={13} weight="bold" color="#067647">Access basis: </T>{basisLabel}. This view is recorded and visible to the patient.</T>
+        <T size={13} color="#067647"><T size={13} weight="bold" color="#067647">Access basis: </T>{basisLabel}.{accessUntil ? " Access ends " + fmtDateTime(accessUntil) + "." : ''} This view is recorded and visible to the patient. History covers every hospital and doctor.</T>
       </View>
       <Card style={{ marginBottom: 12 }}>
         {row('Age', profile?.ageYears)}{row('Sex', profile?.sex?.toLowerCase())}{row('Genotype', profile?.genotype)}{row('Blood group', profile?.bloodGroup)}
@@ -585,7 +585,7 @@ export function MyPatients() {
           <View style={{ flex: 1 }}>
             <T weight="bold">{p.firstName} {p.lastName}</T>
             <T size={13} color={colors.muted}>{[p.ageYears !== null ? `${p.ageYears} yrs` : null, p.sex?.toLowerCase(), `${p.consultations} consultation(s)`].filter(Boolean).join(' · ')}</T>
-            <T size={12} color={colors.muted}>{p.basis === 'TREATING_DOCTOR' ? 'Your patient' : 'Shared with your hospital'}{p.lastSeenAt ? ` · ${timeAgo(p.lastSeenAt)}` : ''}</T>
+            <T size={12} color={colors.muted}>{p.basis === 'TREATING_DOCTOR' ? 'Your patient' : p.basis === 'CARE_TEAM' ? 'Your hospital’s patient' : 'Shared with your hospital'}{p.lastSeenAt ? ` · ${timeAgo(p.lastSeenAt)}` : ''}</T>
           </View>
           <TriagePill level={p.lastTriageLevel} />
         </Pressable>

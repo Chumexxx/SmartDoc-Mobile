@@ -5782,7 +5782,7 @@ export interface paths {
                             ageYears: number | null;
                             sex: string | null;
                             /** @enum {string} */
-                            basis: "SELF" | "TREATING_DOCTOR" | "PENDING_CASE" | "HOSPITAL_CONSENT";
+                            basis: "SELF" | "TREATING_DOCTOR" | "CARE_TEAM" | "PENDING_CASE" | "HOSPITAL_CONSENT";
                             lastSeenAt: string | null;
                             /** @enum {string|null} */
                             lastTriageLevel: "RED" | "ORANGE" | "YELLOW" | "GREEN" | null;
@@ -5855,8 +5855,9 @@ export interface paths {
                                 role: "PATIENT" | "DOCTOR" | "HOSPITAL" | "ADMIN" | "SUPER_ADMIN";
                             };
                             /** @enum {string} */
-                            basis: "SELF" | "TREATING_DOCTOR" | "PENDING_CASE" | "HOSPITAL_CONSENT";
+                            basis: "SELF" | "TREATING_DOCTOR" | "CARE_TEAM" | "PENDING_CASE" | "HOSPITAL_CONSENT";
                             basisLabel: string;
+                            accessUntil: string | null;
                             profile: {
                                 dateOfBirth: string | null;
                                 ageYears: number | null;
