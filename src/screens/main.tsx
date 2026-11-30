@@ -505,3 +505,51 @@ export function AdminUsers() {
     </Screen>
   );
 }
+
+/** Audit trail for platform admins: hash-chain integrity status and a searchable list. */
+export function AdminAudit() {
+  const [who, setWho] = useState('');
+  const [patient, setPatient] = useState('');
+  const [clinicalOnly, setClinicalOnly] = useState(false);
+  const [openId, setOpenId] = useState<string | null>(null);
+  const verify = useQuery({ queryKey: ['audit-verify'], queryFn: async () => unwrap(await api.GET('/api/v1/admin/audit/verify')) });
+  const list = useQuery({
+    queryKey: ['audit', who, patient, clinicalOnly],
+    queryFn: async () => unwrap(await api.GET('/api/v1/admin/audit', { params: { query: { page: 1, pageSize: 50, actor: who || undefined, patient: patient || undefined, clinicalOnly: clinicalOnly || undefined } } })),
+  });
+  const ok = verify.data?.ok;
+  return (
+    <Screen>
+      <H1>Audit trail</H1>
+      <Sub>Every sign-in, record view and change. Entries can't be edited, and viewing this screen is recorded.</Sub>
+      <Card style={{ marginBottom: 14, backgroundColor: ok === false ? colors.redBg : '#ecfdf3' }} onPress={() => void verify.refetch()}>
+        <T weight="bold" color={ok === false ? colors.red : '#067647'}>{verify.isLoading ? 'Verifying…' : ok ? 'Chain intact' : ok === false ? 'Tampering detected' : 'Could not verify'}</T>
+        <T size={13} color={colors.muted}>
+          {ok ? `${verify.data!.checked} entries verified — none edited, inserted or removed.` : ok === false ? `At entry #${verify.data!.firstBrokenId}: ${verify.data!.problem}` : ''} Tap to re-check.
+        </T>
+      </Card>
+      <Field label="Who" value={who} onChangeText={setWho} autoCapitalize="none" placeholder="Name or email" />
+      <Field label="Patient" value={patient} onChangeText={setPatient} autoCapitalize="none" placeholder="Name or email" />
+      <View style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', marginBottom: 10 }}><T size={14}>Health data only</T><Switch value={clinicalOnly} onValueChange={setClinicalOnly} /></View>
+      {list.isLoading ? <Loader /> : list.error ? <ErrorText error={list.error} /> : !list.data?.items.length ? <Empty text="No entries." /> : (
+        <>
+          <T size={12} color={colors.muted}>{list.data.total} entries · newest first</T>
+          {list.data.items.map((r) => (
+            <Pressable key={r.id} onPress={() => setOpenId(openId === r.id ? null : r.id)} style={{ paddingVertical: 10, borderBottomWidth: 1, borderColor: colors.line }}>
+              <View style={{ flexDirection: 'row', gap: 6, alignItems: 'center' }}><T weight="bold" size={14} style={{ flex: 1 }}>{r.description}</T>{r.clinical && <Pill label="health data" tone="orange" />}</View>
+              <T size={13}>{r.actor ? `${r.actor.name} (${r.actor.role.replace('_', ' ').toLowerCase()})` : 'System'}{r.patient ? ` → ${r.patient.name}` : ''}</T>
+              <T size={12} color={colors.muted}>{fmtDateTime(r.at)} · {r.ip ?? 'no IP'}</T>
+              {openId === r.id && (
+                <View style={{ marginTop: 6, backgroundColor: colors.surface, padding: 8, borderRadius: 6 }}>
+                  <T size={11} color={colors.muted}>{r.action} · #{r.id}</T>
+                  {r.metadata !== null && <T size={11}>{JSON.stringify(r.metadata)}</T>}
+                  <T size={10} color={colors.muted}>hash {r.hash ?? 'not chained'}</T>
+                </View>
+              )}
+            </Pressable>
+          ))}
+        </>
+      )}
+    </Screen>
+  );
+}
