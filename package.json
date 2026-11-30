@@ -1,0 +1,72 @@
+{
+  "name": "smartdoc-mobile",
+  "version": "2.0.0",
+  "private": true,
+  "main": "expo-router/entry",
+  "scripts": {
+    "start": "expo start",
+    "android": "expo run:android",
+    "ios": "expo run:ios",
+    "web": "expo start --web",
+    "typecheck": "tsc --noEmit",
+    "test": "jest",
+    "api:types": "openapi-typescript ../SmartDoc-BE/openapi.json -o src/api/schema.d.ts",
+    "web:preview": "expo start --web --port 8081 --offline"
+  },
+  "dependencies": {
+    "@config-plugins/react-native-webrtc": "^15.0.2",
+    "@livekit/react-native": "^3.2.0",
+    "@livekit/react-native-expo-plugin": "^1.2.0",
+    "@livekit/react-native-webrtc": "^150.2.0",
+    "@react-native-community/netinfo": "12.0.1",
+    "@tanstack/react-query": "^5.108.4",
+    "expo": "^58.1.0",
+    "expo-audio": "~58.0.12",
+    "expo-constants": "~58.0.16",
+    "expo-crypto": "~58.0.9",
+    "expo-device": "~58.0.5",
+    "expo-file-system": "~58.0.15",
+    "expo-font": "~58.0.12",
+    "expo-image-picker": "~58.0.10",
+    "expo-linking": "~58.0.17",
+    "expo-localization": "~58.0.5",
+    "expo-notifications": "~58.1.10",
+    "expo-router": "~58.0.33",
+    "expo-secure-store": "~58.0.3",
+    "expo-sharing": "~58.0.24",
+    "expo-splash-screen": "~58.0.15",
+    "expo-sqlite": "~58.0.18",
+    "expo-status-bar": "~58.0.5",
+    "expo-web-browser": "~58.1.0",
+    "i18next": "^25.10.10",
+    "livekit-client": "^2.25.0",
+    "openapi-fetch": "^0.14.1",
+    "react": "19.3.0",
+    "react-dom": "19.3.0",
+    "react-i18next": "^15.7.4",
+    "react-native": "0.88.1",
+    "react-native-qrcode-svg": "^6.3.56",
+    "react-native-safe-area-context": "~5.11.1",
+    "react-native-screens": "~4.30.1",
+    "react-native-svg": "15.16.0",
+    "react-native-web": "^0.21.4",
+    "socket.io-client": "^4.8.4"
+  },
+  "devDependencies": {
+    "@types/jest": "^30.0.0",
+    "@types/react": "^19.3.3",
+    "jest": "^30.5.2",
+    "jest-expo": "^58.0.16",
+    "openapi-typescript": "^7.13.0",
+    "typescript": "~5.9.3"
+  },
+  "allowScripts": {
+    "@parcel/watcher@2.6.0": true
+  },
+  "jest": {
+    "preset": "jest-expo",
+    "testPathIgnorePatterns": [
+      "/node_modules/"
+    ]
+  }
+}
