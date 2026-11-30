@@ -300,7 +300,7 @@ export interface paths {
                                 firstName: string;
                                 lastName: string;
                                 /** @enum {string} */
-                                role: "PATIENT" | "DOCTOR" | "HOSPITAL_ADMIN" | "HOSPITAL_STAFF" | "PLATFORM_ADMIN" | "SUPER_ADMIN";
+                                role: "PATIENT" | "DOCTOR" | "HOSPITAL" | "ADMIN" | "SUPER_ADMIN";
                                 /** @enum {string} */
                                 status: "PENDING" | "ACTIVE" | "SUSPENDED" | "DEACTIVATED";
                                 /** @enum {string} */
@@ -390,7 +390,7 @@ export interface paths {
                                 firstName: string;
                                 lastName: string;
                                 /** @enum {string} */
-                                role: "PATIENT" | "DOCTOR" | "HOSPITAL_ADMIN" | "HOSPITAL_STAFF" | "PLATFORM_ADMIN" | "SUPER_ADMIN";
+                                role: "PATIENT" | "DOCTOR" | "HOSPITAL" | "ADMIN" | "SUPER_ADMIN";
                                 /** @enum {string} */
                                 status: "PENDING" | "ACTIVE" | "SUSPENDED" | "DEACTIVATED";
                                 /** @enum {string} */
@@ -533,7 +533,7 @@ export interface paths {
                                 firstName: string;
                                 lastName: string;
                                 /** @enum {string} */
-                                role: "PATIENT" | "DOCTOR" | "HOSPITAL_ADMIN" | "HOSPITAL_STAFF" | "PLATFORM_ADMIN" | "SUPER_ADMIN";
+                                role: "PATIENT" | "DOCTOR" | "HOSPITAL" | "ADMIN" | "SUPER_ADMIN";
                                 /** @enum {string} */
                                 status: "PENDING" | "ACTIVE" | "SUSPENDED" | "DEACTIVATED";
                                 /** @enum {string} */
@@ -630,7 +630,7 @@ export interface paths {
                                 firstName: string;
                                 lastName: string;
                                 /** @enum {string} */
-                                role: "PATIENT" | "DOCTOR" | "HOSPITAL_ADMIN" | "HOSPITAL_STAFF" | "PLATFORM_ADMIN" | "SUPER_ADMIN";
+                                role: "PATIENT" | "DOCTOR" | "HOSPITAL" | "ADMIN" | "SUPER_ADMIN";
                                 /** @enum {string} */
                                 status: "PENDING" | "ACTIVE" | "SUSPENDED" | "DEACTIVATED";
                                 /** @enum {string} */
@@ -1106,7 +1106,7 @@ export interface paths {
                             firstName: string;
                             lastName: string;
                             /** @enum {string} */
-                            role: "PATIENT" | "DOCTOR" | "HOSPITAL_ADMIN" | "HOSPITAL_STAFF" | "PLATFORM_ADMIN" | "SUPER_ADMIN";
+                            role: "PATIENT" | "DOCTOR" | "HOSPITAL" | "ADMIN" | "SUPER_ADMIN";
                             /** @enum {string} */
                             status: "PENDING" | "ACTIVE" | "SUSPENDED" | "DEACTIVATED";
                             /** @enum {string} */
@@ -1191,7 +1191,7 @@ export interface paths {
                             firstName: string;
                             lastName: string;
                             /** @enum {string} */
-                            role: "PATIENT" | "DOCTOR" | "HOSPITAL_ADMIN" | "HOSPITAL_STAFF" | "PLATFORM_ADMIN" | "SUPER_ADMIN";
+                            role: "PATIENT" | "DOCTOR" | "HOSPITAL" | "ADMIN" | "SUPER_ADMIN";
                             /** @enum {string} */
                             status: "PENDING" | "ACTIVE" | "SUSPENDED" | "DEACTIVATED";
                             /** @enum {string} */
@@ -3321,14 +3321,14 @@ export interface paths {
                                 firstName: string;
                                 lastName: string;
                                 /** @enum {string} */
-                                role: "PATIENT" | "DOCTOR" | "HOSPITAL_ADMIN" | "HOSPITAL_STAFF" | "PLATFORM_ADMIN" | "SUPER_ADMIN";
+                                role: "PATIENT" | "DOCTOR" | "HOSPITAL" | "ADMIN" | "SUPER_ADMIN";
                             };
                             doctor: {
                                 id: string;
                                 firstName: string;
                                 lastName: string;
                                 /** @enum {string} */
-                                role: "PATIENT" | "DOCTOR" | "HOSPITAL_ADMIN" | "HOSPITAL_STAFF" | "PLATFORM_ADMIN" | "SUPER_ADMIN";
+                                role: "PATIENT" | "DOCTOR" | "HOSPITAL" | "ADMIN" | "SUPER_ADMIN";
                             } | null;
                             hospitalId: string | null;
                             createdAt: string;
@@ -3977,14 +3977,14 @@ export interface paths {
                                 firstName: string;
                                 lastName: string;
                                 /** @enum {string} */
-                                role: "PATIENT" | "DOCTOR" | "HOSPITAL_ADMIN" | "HOSPITAL_STAFF" | "PLATFORM_ADMIN" | "SUPER_ADMIN";
+                                role: "PATIENT" | "DOCTOR" | "HOSPITAL" | "ADMIN" | "SUPER_ADMIN";
                             };
                             doctor: {
                                 id: string;
                                 firstName: string;
                                 lastName: string;
                                 /** @enum {string} */
-                                role: "PATIENT" | "DOCTOR" | "HOSPITAL_ADMIN" | "HOSPITAL_STAFF" | "PLATFORM_ADMIN" | "SUPER_ADMIN";
+                                role: "PATIENT" | "DOCTOR" | "HOSPITAL" | "ADMIN" | "SUPER_ADMIN";
                             } | null;
                             hospitalId: string | null;
                             createdAt: string;
@@ -4059,14 +4059,14 @@ export interface paths {
                                 firstName: string;
                                 lastName: string;
                                 /** @enum {string} */
-                                role: "PATIENT" | "DOCTOR" | "HOSPITAL_ADMIN" | "HOSPITAL_STAFF" | "PLATFORM_ADMIN" | "SUPER_ADMIN";
+                                role: "PATIENT" | "DOCTOR" | "HOSPITAL" | "ADMIN" | "SUPER_ADMIN";
                             };
                             doctor: {
                                 id: string;
                                 firstName: string;
                                 lastName: string;
                                 /** @enum {string} */
-                                role: "PATIENT" | "DOCTOR" | "HOSPITAL_ADMIN" | "HOSPITAL_STAFF" | "PLATFORM_ADMIN" | "SUPER_ADMIN";
+                                role: "PATIENT" | "DOCTOR" | "HOSPITAL" | "ADMIN" | "SUPER_ADMIN";
                             } | null;
                             hospitalId: string | null;
                             createdAt: string;
@@ -4160,14 +4160,14 @@ export interface paths {
                                 firstName: string;
                                 lastName: string;
                                 /** @enum {string} */
-                                role: "PATIENT" | "DOCTOR" | "HOSPITAL_ADMIN" | "HOSPITAL_STAFF" | "PLATFORM_ADMIN" | "SUPER_ADMIN";
+                                role: "PATIENT" | "DOCTOR" | "HOSPITAL" | "ADMIN" | "SUPER_ADMIN";
                             };
                             doctor: {
                                 id: string;
                                 firstName: string;
                                 lastName: string;
                                 /** @enum {string} */
-                                role: "PATIENT" | "DOCTOR" | "HOSPITAL_ADMIN" | "HOSPITAL_STAFF" | "PLATFORM_ADMIN" | "SUPER_ADMIN";
+                                role: "PATIENT" | "DOCTOR" | "HOSPITAL" | "ADMIN" | "SUPER_ADMIN";
                             } | null;
                             hospitalId: string | null;
                             createdAt: string;
@@ -5220,7 +5220,7 @@ export interface paths {
                                 firstName: string;
                                 lastName: string;
                                 /** @enum {string} */
-                                role: "PATIENT" | "DOCTOR" | "HOSPITAL_ADMIN" | "HOSPITAL_STAFF" | "PLATFORM_ADMIN" | "SUPER_ADMIN";
+                                role: "PATIENT" | "DOCTOR" | "HOSPITAL" | "ADMIN" | "SUPER_ADMIN";
                             };
                             issuedAt: string;
                             revokedAt: string | null;
@@ -5303,7 +5303,7 @@ export interface paths {
                                 firstName: string;
                                 lastName: string;
                                 /** @enum {string} */
-                                role: "PATIENT" | "DOCTOR" | "HOSPITAL_ADMIN" | "HOSPITAL_STAFF" | "PLATFORM_ADMIN" | "SUPER_ADMIN";
+                                role: "PATIENT" | "DOCTOR" | "HOSPITAL" | "ADMIN" | "SUPER_ADMIN";
                             };
                             issuedAt: string;
                             revokedAt: string | null;
@@ -5381,7 +5381,7 @@ export interface paths {
                                 firstName: string;
                                 lastName: string;
                                 /** @enum {string} */
-                                role: "PATIENT" | "DOCTOR" | "HOSPITAL_ADMIN" | "HOSPITAL_STAFF" | "PLATFORM_ADMIN" | "SUPER_ADMIN";
+                                role: "PATIENT" | "DOCTOR" | "HOSPITAL" | "ADMIN" | "SUPER_ADMIN";
                             };
                             issuedAt: string;
                             revokedAt: string | null;
@@ -5852,7 +5852,7 @@ export interface paths {
                                 firstName: string;
                                 lastName: string;
                                 /** @enum {string} */
-                                role: "PATIENT" | "DOCTOR" | "HOSPITAL_ADMIN" | "HOSPITAL_STAFF" | "PLATFORM_ADMIN" | "SUPER_ADMIN";
+                                role: "PATIENT" | "DOCTOR" | "HOSPITAL" | "ADMIN" | "SUPER_ADMIN";
                             };
                             /** @enum {string} */
                             basis: "SELF" | "TREATING_DOCTOR" | "PENDING_CASE" | "HOSPITAL_CONSENT";
@@ -5911,14 +5911,14 @@ export interface paths {
                                     firstName: string;
                                     lastName: string;
                                     /** @enum {string} */
-                                    role: "PATIENT" | "DOCTOR" | "HOSPITAL_ADMIN" | "HOSPITAL_STAFF" | "PLATFORM_ADMIN" | "SUPER_ADMIN";
+                                    role: "PATIENT" | "DOCTOR" | "HOSPITAL" | "ADMIN" | "SUPER_ADMIN";
                                 };
                                 doctor: {
                                     id: string;
                                     firstName: string;
                                     lastName: string;
                                     /** @enum {string} */
-                                    role: "PATIENT" | "DOCTOR" | "HOSPITAL_ADMIN" | "HOSPITAL_STAFF" | "PLATFORM_ADMIN" | "SUPER_ADMIN";
+                                    role: "PATIENT" | "DOCTOR" | "HOSPITAL" | "ADMIN" | "SUPER_ADMIN";
                                 } | null;
                                 hospitalId: string | null;
                                 createdAt: string;
@@ -5952,7 +5952,7 @@ export interface paths {
                                     firstName: string;
                                     lastName: string;
                                     /** @enum {string} */
-                                    role: "PATIENT" | "DOCTOR" | "HOSPITAL_ADMIN" | "HOSPITAL_STAFF" | "PLATFORM_ADMIN" | "SUPER_ADMIN";
+                                    role: "PATIENT" | "DOCTOR" | "HOSPITAL" | "ADMIN" | "SUPER_ADMIN";
                                 };
                                 issuedAt: string;
                                 revokedAt: string | null;
@@ -6041,14 +6041,14 @@ export interface paths {
                                 firstName: string;
                                 lastName: string;
                                 /** @enum {string} */
-                                role: "PATIENT" | "DOCTOR" | "HOSPITAL_ADMIN" | "HOSPITAL_STAFF" | "PLATFORM_ADMIN" | "SUPER_ADMIN";
+                                role: "PATIENT" | "DOCTOR" | "HOSPITAL" | "ADMIN" | "SUPER_ADMIN";
                             };
                             doctor: {
                                 id: string;
                                 firstName: string;
                                 lastName: string;
                                 /** @enum {string} */
-                                role: "PATIENT" | "DOCTOR" | "HOSPITAL_ADMIN" | "HOSPITAL_STAFF" | "PLATFORM_ADMIN" | "SUPER_ADMIN";
+                                role: "PATIENT" | "DOCTOR" | "HOSPITAL" | "ADMIN" | "SUPER_ADMIN";
                             };
                             hospitalId: string | null;
                             encounterId: string | null;
@@ -6117,14 +6117,14 @@ export interface paths {
                                 firstName: string;
                                 lastName: string;
                                 /** @enum {string} */
-                                role: "PATIENT" | "DOCTOR" | "HOSPITAL_ADMIN" | "HOSPITAL_STAFF" | "PLATFORM_ADMIN" | "SUPER_ADMIN";
+                                role: "PATIENT" | "DOCTOR" | "HOSPITAL" | "ADMIN" | "SUPER_ADMIN";
                             };
                             doctor: {
                                 id: string;
                                 firstName: string;
                                 lastName: string;
                                 /** @enum {string} */
-                                role: "PATIENT" | "DOCTOR" | "HOSPITAL_ADMIN" | "HOSPITAL_STAFF" | "PLATFORM_ADMIN" | "SUPER_ADMIN";
+                                role: "PATIENT" | "DOCTOR" | "HOSPITAL" | "ADMIN" | "SUPER_ADMIN";
                             };
                             hospitalId: string | null;
                             encounterId: string | null;
@@ -6210,14 +6210,14 @@ export interface paths {
                                 firstName: string;
                                 lastName: string;
                                 /** @enum {string} */
-                                role: "PATIENT" | "DOCTOR" | "HOSPITAL_ADMIN" | "HOSPITAL_STAFF" | "PLATFORM_ADMIN" | "SUPER_ADMIN";
+                                role: "PATIENT" | "DOCTOR" | "HOSPITAL" | "ADMIN" | "SUPER_ADMIN";
                             };
                             doctor: {
                                 id: string;
                                 firstName: string;
                                 lastName: string;
                                 /** @enum {string} */
-                                role: "PATIENT" | "DOCTOR" | "HOSPITAL_ADMIN" | "HOSPITAL_STAFF" | "PLATFORM_ADMIN" | "SUPER_ADMIN";
+                                role: "PATIENT" | "DOCTOR" | "HOSPITAL" | "ADMIN" | "SUPER_ADMIN";
                             };
                             hospitalId: string | null;
                             encounterId: string | null;
@@ -6474,7 +6474,7 @@ export interface paths {
                     page?: number;
                     pageSize?: number;
                     q?: string;
-                    role?: "PATIENT" | "DOCTOR" | "HOSPITAL_ADMIN" | "HOSPITAL_STAFF" | "PLATFORM_ADMIN" | "SUPER_ADMIN";
+                    role?: "PATIENT" | "DOCTOR" | "HOSPITAL" | "ADMIN" | "SUPER_ADMIN";
                     status?: "PENDING" | "ACTIVE" | "SUSPENDED" | "DEACTIVATED";
                 };
                 header?: never;
@@ -6496,7 +6496,7 @@ export interface paths {
                                 firstName: string;
                                 lastName: string;
                                 /** @enum {string} */
-                                role: "PATIENT" | "DOCTOR" | "HOSPITAL_ADMIN" | "HOSPITAL_STAFF" | "PLATFORM_ADMIN" | "SUPER_ADMIN";
+                                role: "PATIENT" | "DOCTOR" | "HOSPITAL" | "ADMIN" | "SUPER_ADMIN";
                                 /** @enum {string} */
                                 status: "PENDING" | "ACTIVE" | "SUSPENDED" | "DEACTIVATED";
                                 mfaEnabled: boolean;
