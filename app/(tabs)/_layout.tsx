@@ -23,7 +23,7 @@ export default function TabsLayout() {
       <Tabs.Screen name="appointments" options={{ title: role === 'DOCTOR' ? 'Schedule' : t('nav.appointments'), tabBarIcon: icon('▦'), href: show(['PATIENT', 'DOCTOR']) }} />
       <Tabs.Screen name="prescriptions" options={{ title: t('nav.prescriptions'), tabBarIcon: icon('℞'), href: show(['PATIENT', 'DOCTOR']) }} />
       <Tabs.Screen name="cases" options={{ title: 'Cases', tabBarIcon: icon('✚'), href: show(hospital) }} />
-      <Tabs.Screen name="patients" options={{ title: 'Patients', tabBarIcon: icon('☺'), href: show(hospital) }} />
+      <Tabs.Screen name="patients" options={{ title: 'Patients', tabBarIcon: icon('☺'), href: show([...hospital, 'DOCTOR']) }} />
       <Tabs.Screen name="team" options={{ title: 'Team', tabBarIcon: icon('☷'), href: show(['HOSPITAL_ADMIN']) }} />
       <Tabs.Screen name="verify" options={{ title: 'Verify', tabBarIcon: icon('✓'), href: show(['PLATFORM_ADMIN', 'SUPER_ADMIN']) }} />
       <Tabs.Screen name="users" options={{ title: 'Users', tabBarIcon: icon('☺'), href: show(['PLATFORM_ADMIN', 'SUPER_ADMIN']) }} />

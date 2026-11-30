@@ -5187,140 +5187,6 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
-    "/api/v1/clinical/patients/{id}": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        /** A patient’s record (only for clinicians with a care relationship or consent) */
-        get: {
-            parameters: {
-                query?: never;
-                header?: never;
-                path: {
-                    id: string;
-                };
-                cookie?: never;
-            };
-            requestBody?: never;
-            responses: {
-                /** @description Success */
-                200: {
-                    headers: {
-                        [name: string]: unknown;
-                    };
-                    content: {
-                        "application/json": {
-                            patient: {
-                                id: string;
-                                firstName: string;
-                                lastName: string;
-                                /** @enum {string} */
-                                role: "PATIENT" | "DOCTOR" | "HOSPITAL_ADMIN" | "HOSPITAL_STAFF" | "PLATFORM_ADMIN" | "SUPER_ADMIN";
-                            };
-                            profile: {
-                                dateOfBirth: string | null;
-                                ageYears: number | null;
-                                /** @enum {string|null} */
-                                sex: "MALE" | "FEMALE" | "INTERSEX" | "UNDISCLOSED" | null;
-                                bloodGroup: string | null;
-                                /** @enum {string|null} */
-                                genotype: "AA" | "AS" | "AC" | "SS" | "SC" | "UNKNOWN" | null;
-                                heightCm: number | null;
-                                weightKg: number | null;
-                                address: string | null;
-                                state: string | null;
-                                lga: string | null;
-                                emergencyContactName: string | null;
-                                emergencyContactPhone: string | null;
-                                emergencyContactRelation: string | null;
-                                insuranceProvider: string | null;
-                                insuranceNumber: string | null;
-                                preferredHospitalId: string | null;
-                                allergies: {
-                                    id: string;
-                                    substance: string;
-                                    reaction: string | null;
-                                    severity: string | null;
-                                }[];
-                                medications: {
-                                    id: string;
-                                    name: string;
-                                    dose: string | null;
-                                    frequency: string | null;
-                                    active: boolean;
-                                }[];
-                                conditions: {
-                                    id: string;
-                                    name: string;
-                                    diagnosedAt: string | null;
-                                    notes: string | null;
-                                }[];
-                            } | null;
-                            encounters: {
-                                id: string;
-                                title: string;
-                                /** @enum {string} */
-                                status: "AI_INTAKE" | "AWAITING_DOCTOR" | "AWAITING_PAYMENT" | "WITH_DOCTOR" | "CLOSED";
-                                /** @enum {string|null} */
-                                triageLevel: "RED" | "ORANGE" | "YELLOW" | "GREEN" | null;
-                                chiefComplaint: string | null;
-                                /** @enum {string} */
-                                language: "en" | "pcm" | "yo" | "ha" | "ig";
-                                patient: {
-                                    id: string;
-                                    firstName: string;
-                                    lastName: string;
-                                    /** @enum {string} */
-                                    role: "PATIENT" | "DOCTOR" | "HOSPITAL_ADMIN" | "HOSPITAL_STAFF" | "PLATFORM_ADMIN" | "SUPER_ADMIN";
-                                };
-                                doctor: {
-                                    id: string;
-                                    firstName: string;
-                                    lastName: string;
-                                    /** @enum {string} */
-                                    role: "PATIENT" | "DOCTOR" | "HOSPITAL_ADMIN" | "HOSPITAL_STAFF" | "PLATFORM_ADMIN" | "SUPER_ADMIN";
-                                } | null;
-                                hospitalId: string | null;
-                                createdAt: string;
-                                lastMessageAt: string | null;
-                            }[];
-                        };
-                    };
-                };
-                /** @description Validation error */
-                400: {
-                    headers: {
-                        [name: string]: unknown;
-                    };
-                    content?: never;
-                };
-                /** @description Not signed in */
-                401: {
-                    headers: {
-                        [name: string]: unknown;
-                    };
-                    content?: never;
-                };
-                /** @description Not allowed */
-                403: {
-                    headers: {
-                        [name: string]: unknown;
-                    };
-                    content?: never;
-                };
-            };
-        };
-        put?: never;
-        post?: never;
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
     "/api/v1/clinical/encounters/{id}/prescriptions": {
         parameters: {
             query?: never;
@@ -5878,6 +5744,265 @@ export interface paths {
                 };
             };
         };
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/clinical/patients": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** My patients: everyone you have treated, plus patients who shared their full record with your hospital */
+        get: {
+            parameters: {
+                query?: {
+                    q?: string;
+                };
+                header?: never;
+                path?: never;
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description Success */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            id: string;
+                            firstName: string;
+                            lastName: string;
+                            ageYears: number | null;
+                            sex: string | null;
+                            /** @enum {string} */
+                            basis: "SELF" | "TREATING_DOCTOR" | "PENDING_CASE" | "HOSPITAL_CONSENT";
+                            lastSeenAt: string | null;
+                            /** @enum {string|null} */
+                            lastTriageLevel: "RED" | "ORANGE" | "YELLOW" | "GREEN" | null;
+                            consultations: number;
+                        }[];
+                    };
+                };
+                /** @description Validation error */
+                400: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content?: never;
+                };
+                /** @description Not signed in */
+                401: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content?: never;
+                };
+                /** @description Not allowed */
+                403: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content?: never;
+                };
+            };
+        };
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/clinical/patients/{id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Pull a patient's full record: profile, history, consultations with handover notes and triage, prescriptions and appointments */
+        get: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    id: string;
+                };
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description Success */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            patient: {
+                                id: string;
+                                firstName: string;
+                                lastName: string;
+                                /** @enum {string} */
+                                role: "PATIENT" | "DOCTOR" | "HOSPITAL_ADMIN" | "HOSPITAL_STAFF" | "PLATFORM_ADMIN" | "SUPER_ADMIN";
+                            };
+                            /** @enum {string} */
+                            basis: "SELF" | "TREATING_DOCTOR" | "PENDING_CASE" | "HOSPITAL_CONSENT";
+                            basisLabel: string;
+                            profile: {
+                                dateOfBirth: string | null;
+                                ageYears: number | null;
+                                /** @enum {string|null} */
+                                sex: "MALE" | "FEMALE" | "INTERSEX" | "UNDISCLOSED" | null;
+                                bloodGroup: string | null;
+                                /** @enum {string|null} */
+                                genotype: "AA" | "AS" | "AC" | "SS" | "SC" | "UNKNOWN" | null;
+                                heightCm: number | null;
+                                weightKg: number | null;
+                                address: string | null;
+                                state: string | null;
+                                lga: string | null;
+                                emergencyContactName: string | null;
+                                emergencyContactPhone: string | null;
+                                emergencyContactRelation: string | null;
+                                insuranceProvider: string | null;
+                                insuranceNumber: string | null;
+                                preferredHospitalId: string | null;
+                                allergies: {
+                                    id: string;
+                                    substance: string;
+                                    reaction: string | null;
+                                    severity: string | null;
+                                }[];
+                                medications: {
+                                    id: string;
+                                    name: string;
+                                    dose: string | null;
+                                    frequency: string | null;
+                                    active: boolean;
+                                }[];
+                                conditions: {
+                                    id: string;
+                                    name: string;
+                                    diagnosedAt: string | null;
+                                    notes: string | null;
+                                }[];
+                            } | null;
+                            encounters: {
+                                id: string;
+                                title: string;
+                                /** @enum {string} */
+                                status: "AI_INTAKE" | "AWAITING_DOCTOR" | "AWAITING_PAYMENT" | "WITH_DOCTOR" | "CLOSED";
+                                /** @enum {string|null} */
+                                triageLevel: "RED" | "ORANGE" | "YELLOW" | "GREEN" | null;
+                                chiefComplaint: string | null;
+                                /** @enum {string} */
+                                language: "en" | "pcm" | "yo" | "ha" | "ig";
+                                patient: {
+                                    id: string;
+                                    firstName: string;
+                                    lastName: string;
+                                    /** @enum {string} */
+                                    role: "PATIENT" | "DOCTOR" | "HOSPITAL_ADMIN" | "HOSPITAL_STAFF" | "PLATFORM_ADMIN" | "SUPER_ADMIN";
+                                };
+                                doctor: {
+                                    id: string;
+                                    firstName: string;
+                                    lastName: string;
+                                    /** @enum {string} */
+                                    role: "PATIENT" | "DOCTOR" | "HOSPITAL_ADMIN" | "HOSPITAL_STAFF" | "PLATFORM_ADMIN" | "SUPER_ADMIN";
+                                } | null;
+                                hospitalId: string | null;
+                                createdAt: string;
+                                lastMessageAt: string | null;
+                                summary: {
+                                    presenting_complaint: string;
+                                    history_of_presenting_complaint: string;
+                                    associated_symptoms: string[];
+                                    relevant_history: string[];
+                                    medications_and_remedies_taken: string[];
+                                    allergies: string[];
+                                    red_flags: string[];
+                                    gaps: string[];
+                                    suggested_questions: string[];
+                                } | null;
+                                summaryApproved: boolean;
+                                triage: {
+                                    /** @enum {string} */
+                                    level: "RED" | "ORANGE" | "YELLOW" | "GREEN";
+                                    redFlags: string[];
+                                    rationale: string;
+                                    source: string;
+                                    createdAt: string;
+                                }[];
+                            }[];
+                            prescriptions: {
+                                id: string;
+                                encounterId: string;
+                                doctor: {
+                                    id: string;
+                                    firstName: string;
+                                    lastName: string;
+                                    /** @enum {string} */
+                                    role: "PATIENT" | "DOCTOR" | "HOSPITAL_ADMIN" | "HOSPITAL_STAFF" | "PLATFORM_ADMIN" | "SUPER_ADMIN";
+                                };
+                                issuedAt: string;
+                                revokedAt: string | null;
+                                notes: string | null;
+                                items: {
+                                    drugName: string;
+                                    strength: string | null;
+                                    dose: string;
+                                    route: string | null;
+                                    frequency: string;
+                                    durationDays: number | null;
+                                    instructions: string | null;
+                                    id: string;
+                                }[];
+                            }[];
+                            appointments: {
+                                id: string;
+                                startsAt: string;
+                                status: string;
+                                doctorName: string;
+                                reason: string | null;
+                            }[];
+                        };
+                    };
+                };
+                /** @description Validation error */
+                400: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content?: never;
+                };
+                /** @description Not signed in */
+                401: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content?: never;
+                };
+                /** @description Not allowed */
+                403: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content?: never;
+                };
+            };
+        };
+        put?: never;
+        post?: never;
         delete?: never;
         options?: never;
         head?: never;

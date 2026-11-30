@@ -272,14 +272,31 @@ export function PatientRecord() {
   const q = useQuery({ queryKey: ['patient-record', id], queryFn: async () => unwrap(await api.GET('/api/v1/clinical/patients/{id}', { params: { path: { id } } })) });
   if (q.isLoading) return <Loader />;
   if (!q.data) return <Screen><ErrorText error={q.error ?? new Error('Not found')} /></Screen>;
-  const { patient, profile, encounters } = q.data;
-  const row = (k: string, v: unknown) => <View style={{ flexDirection: 'row', justifyContent: 'space-between', paddingVertical: 4 }}><T color={colors.muted} size={14}>{k}</T><T size={14}>{v == null || v === '' ? '—' : String(v)}</T></View>;
+  const { patient, profile, encounters, prescriptions, appointments, basisLabel } = q.data;
+  const row = (k: string, v: unknown) => <View style={{ flexDirection: 'row', justifyContent: 'space-between', paddingVertical: 4, gap: 12 }}><T color={colors.muted} size={14}>{k}</T><T size={14} style={{ flexShrink: 1, textAlign: 'right' }}>{v == null || v === '' ? '—' : String(v)}</T></View>;
   return (
     <Screen>
       <H1>{patient.firstName} {patient.lastName}</H1>
-      <Sub>Every view of this record is logged and visible to the patient.</Sub>
-      <Card style={{ marginBottom: 12 }}>{row('Age', profile?.ageYears)}{row('Sex', profile?.sex)}{row('Genotype', profile?.genotype)}{row('Blood group', profile?.bloodGroup)}{row('Allergies', profile?.allergies.map((a) => a.substance).join(', '))}{row('Medicines', profile?.medications.map((m) => m.name).join(', '))}{row('Conditions', profile?.conditions.map((c) => c.name).join(', '))}</Card>
-      {encounters.map((e) => <EncounterRow key={e.id} e={e} />)}
+      <View style={{ backgroundColor: '#ecfdf3', padding: 10, borderRadius: 8, marginBottom: 14 }}>
+        <T size={13} color="#067647"><T size={13} weight="bold" color="#067647">Access basis: </T>{basisLabel}. This view is recorded and visible to the patient.</T>
+      </View>
+      <Card style={{ marginBottom: 12 }}>
+        {row('Age', profile?.ageYears)}{row('Sex', profile?.sex?.toLowerCase())}{row('Genotype', profile?.genotype)}{row('Blood group', profile?.bloodGroup)}
+        {row('Allergies', profile?.allergies.map((a) => a.substance).join(', '))}{row('Medicines', profile?.medications.map((m) => m.name).join(', '))}{row('Conditions', profile?.conditions.map((c) => c.name).join(', '))}
+        {row('Emergency contact', profile?.emergencyContactName ? `${profile.emergencyContactName} ${profile.emergencyContactPhone ?? ''}` : null)}
+      </Card>
+      <T weight="bold" size={18} style={{ marginBottom: 4 }}>Consultations</T>
+      {encounters.map((e) => (
+        <View key={e.id} style={{ borderBottomWidth: 1, borderColor: colors.line, paddingBottom: 8 }}>
+          <EncounterRow e={e} />
+          {e.summary && <T size={13} color={colors.muted}>Note: {e.summary.presenting_complaint}{e.summary.red_flags.length ? ` · red flags: ${e.summary.red_flags.join(', ')}` : ''}</T>}
+          {!!e.triage.length && <T size={12} color={colors.muted}>Triage: {e.triage.map((t) => t.level).join(' → ')}</T>}
+        </View>
+      ))}
+      <T weight="bold" size={18} style={{ marginTop: 16, marginBottom: 4 }}>Prescriptions</T>
+      {!prescriptions.length ? <T color={colors.muted}>None.</T> : prescriptions.map((p) => <T key={p.id} size={14} style={{ marginBottom: 4 }}>• {fmtDateTime(p.issuedAt)} — {p.items.map((i) => `${i.drugName} ${i.dose}, ${i.frequency}`).join('; ')}{p.revokedAt ? ' (revoked)' : ''}</T>)}
+      <T weight="bold" size={18} style={{ marginTop: 16, marginBottom: 4 }}>Appointments</T>
+      {!appointments.length ? <T color={colors.muted}>None.</T> : appointments.map((a) => <T key={a.id} size={14}>• {fmtDateTime(a.startsAt)} · {a.doctorName} · {a.status.toLowerCase()}</T>)}
     </Screen>
   );
 }
@@ -552,4 +569,33 @@ export function AdminAudit() {
       )}
     </Screen>
   );
+}
+
+/** Doctors: patients they treated plus patients who shared their full record with the doctor's hospital. */
+export function MyPatients() {
+  const [q, setQ] = useState('');
+  const list = useQuery({ queryKey: ['my-patients', q], queryFn: async () => unwrap(await api.GET('/api/v1/clinical/patients', { params: { query: { q: q || undefined } } })) });
+  return (
+    <Screen>
+      <H1>My patients</H1>
+      <Sub>Patients you treated, and patients who shared their full record with your hospital.</Sub>
+      <Field label="Search" value={q} onChangeText={setQ} />
+      {list.isLoading ? <Loader /> : !list.data?.length ? <Empty text="No patients yet." /> : list.data.map((p) => (
+        <Pressable key={p.id} onPress={() => router.push(`/patient/${p.id}`)} style={{ paddingVertical: 12, borderBottomWidth: 1, borderColor: colors.line, flexDirection: 'row', gap: 10 }}>
+          <View style={{ flex: 1 }}>
+            <T weight="bold">{p.firstName} {p.lastName}</T>
+            <T size={13} color={colors.muted}>{[p.ageYears !== null ? `${p.ageYears} yrs` : null, p.sex?.toLowerCase(), `${p.consultations} consultation(s)`].filter(Boolean).join(' · ')}</T>
+            <T size={12} color={colors.muted}>{p.basis === 'TREATING_DOCTOR' ? 'Your patient' : 'Shared with your hospital'}{p.lastSeenAt ? ` · ${timeAgo(p.lastSeenAt)}` : ''}</T>
+          </View>
+          <TriagePill level={p.lastTriageLevel} />
+        </Pressable>
+      ))}
+    </Screen>
+  );
+}
+
+/** The Patients tab: doctors see "My patients"; hospital staff see the hospital's consenting patients. */
+export function PatientsTab() {
+  const me = useMe();
+  return me.role === 'DOCTOR' ? <MyPatients /> : <HospitalPatients />;
 }
