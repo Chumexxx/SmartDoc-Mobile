@@ -1,5 +1,5 @@
 import { useState } from 'react';
-import { Alert, Image, Linking, Platform, Pressable, ScrollView, Switch, View } from 'react-native';
+import { Alert, Image, Linking, Modal, Platform, Pressable, ScrollView, Switch, View } from 'react-native';
 import { router, useLocalSearchParams } from 'expo-router';
 import { useTranslation } from 'react-i18next';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
@@ -46,7 +46,7 @@ export function Home() {
   const me = useMe();
   if (me.role === 'PATIENT') return <PatientHome />;
   if (me.role === 'DOCTOR') return <DoctorHome />;
-  if (me.role === 'PLATFORM_ADMIN') return <AdminHome />;
+  if (me.role === 'PLATFORM_ADMIN' || me.role === 'SUPER_ADMIN') return <AdminHome />;
   return <HospitalHome />;
 }
 
@@ -442,22 +442,66 @@ export function AdminVerify() {
   );
 }
 
+type UserAction = 'SUSPENDED' | 'ACTIVE' | 'DELETE' | 'PROMOTE' | 'DEMOTE';
+const ACTION_TITLE: Record<UserAction, string> = { SUSPENDED: 'Suspend account', ACTIVE: 'Reactivate account', DELETE: 'Delete account', PROMOTE: 'Make administrator', DEMOTE: 'Remove administrator' };
+
+/** Shows only actions the API allows: super admin is protected; only the super admin manages admins. */
 export function AdminUsers() {
+  const me = useMe();
+  const isSuper = me.role === 'SUPER_ADMIN';
   const qc = useQueryClient();
   const [q, setQ] = useState('');
+  const [target, setTarget] = useState<{ id: string; email: string; action: UserAction } | null>(null);
+  const [reason, setReason] = useState('');
   const users = useQuery({ queryKey: ['admin-users', q], queryFn: async () => unwrap(await api.GET('/api/v1/admin/users', { params: { query: { page: 1, pageSize: 50, q: q || undefined } } })) });
-  const act = useMutation({ mutationFn: async (v: { id: string; status: 'ACTIVE' | 'SUSPENDED' }) => unwrap(await api.POST('/api/v1/admin/users/{id}/status', { params: { path: { id: v.id } }, body: { status: v.status, reason: 'Changed from mobile admin console' } })), onSuccess: () => void qc.invalidateQueries({ queryKey: ['admin-users'] }), onError: errAlert });
+  const act = useMutation({
+    mutationFn: async () => {
+      if (!target) return;
+      const req = { params: { path: { id: target.id } }, body: { reason } };
+      if (target.action === 'DELETE') return unwrap(await api.POST('/api/v1/admin/users/{id}/delete', req));
+      if (target.action === 'PROMOTE') return unwrap(await api.POST('/api/v1/admin/users/{id}/promote', req));
+      if (target.action === 'DEMOTE') return unwrap(await api.POST('/api/v1/admin/users/{id}/demote', req));
+      return unwrap(await api.POST('/api/v1/admin/users/{id}/status', { params: { path: { id: target.id } }, body: { status: target.action, reason } }));
+    },
+    onSuccess: () => { setTarget(null); setReason(''); void qc.invalidateQueries({ queryKey: ['admin-users'] }); },
+    onError: errAlert,
+  });
+  const link = (label: string, onPress: () => void, color: string = colors.ink) => <Pressable key={label} onPress={onPress} style={{ paddingVertical: 4 }}><T size={13} color={color}>{label}</T></Pressable>;
   return (
     <Screen>
       <H1>Users</H1>
+      {isSuper && <Sub>You are the super admin: you can promote users to administrator.</Sub>}
       <Field label="Search" value={q} onChangeText={setQ} autoCapitalize="none" />
-      <ScrollView>{users.data?.items.map((u) => (
-        <View key={u.id} style={{ paddingVertical: 10, borderBottomWidth: 1, borderColor: colors.line, flexDirection: 'row', alignItems: 'center' }}>
-          <View style={{ flex: 1 }}><T weight="bold" size={14}>{u.firstName} {u.lastName}</T><T size={12} color={colors.muted}>{u.email} · {u.role} · {u.status.toLowerCase()}</T></View>
-          {u.status === 'ACTIVE' && <Pressable onPress={() => Alert.alert('Suspend account?', u.email, [{ text: 'Cancel' }, { text: 'Suspend', style: 'destructive', onPress: () => act.mutate({ id: u.id, status: 'SUSPENDED' }) }])}><T color={colors.red} size={13}>Suspend</T></Pressable>}
-          {u.status === 'SUSPENDED' && <Pressable onPress={() => act.mutate({ id: u.id, status: 'ACTIVE' })}><T size={13}>Reactivate</T></Pressable>}
+      {users.data?.items.map((u) => {
+        const protectedRow = u.id === me.id || u.role === 'SUPER_ADMIN' || (u.role === 'PLATFORM_ADMIN' && !isSuper) || u.status === 'DEACTIVATED';
+        const open = (action: UserAction) => setTarget({ id: u.id, email: u.email, action });
+        return (
+          <View key={u.id} style={{ paddingVertical: 10, borderBottomWidth: 1, borderColor: colors.line }}>
+            <T weight="bold" size={14}>{u.firstName} {u.lastName}{u.id === me.id ? ' (you)' : ''}</T>
+            <T size={12} color={colors.muted}>{u.email} · {u.role.replace('_', ' ').toLowerCase()} · {u.status.toLowerCase()}</T>
+            {protectedRow ? <T size={12} color={colors.muted}>{u.role === 'SUPER_ADMIN' ? 'Protected' : u.role === 'PLATFORM_ADMIN' && u.id !== me.id ? 'Super admin only' : ''}</T> : (
+              <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 14 }}>
+                {isSuper && u.role !== 'PLATFORM_ADMIN' && u.status === 'ACTIVE' && link('Make admin', () => open('PROMOTE'))}
+                {isSuper && u.role === 'PLATFORM_ADMIN' && link('Remove admin', () => open('DEMOTE'))}
+                {u.status === 'ACTIVE' && link('Suspend', () => open('SUSPENDED'), colors.red)}
+                {u.status === 'SUSPENDED' && link('Reactivate', () => open('ACTIVE'))}
+                {link('Delete', () => open('DELETE'), colors.red)}
+              </View>
+            )}
+          </View>
+        );
+      })}
+      <Modal visible={!!target} transparent animationType="slide" onRequestClose={() => setTarget(null)}>
+        <View style={{ flex: 1, justifyContent: 'flex-end', backgroundColor: 'rgba(0,0,0,0.3)' }}>
+          <View style={{ backgroundColor: colors.white, padding: 20, borderTopLeftRadius: 24, borderTopRightRadius: 24 }}>
+            <T weight="bold" size={18}>{target ? ACTION_TITLE[target.action] : ''}</T>
+            <T size={13} color={colors.muted} style={{ marginBottom: 12 }}>{target?.email}</T>
+            <Field label="Reason (recorded in the audit log)" value={reason} onChangeText={setReason} multiline />
+            <Button title="Confirm" variant={target?.action === 'DELETE' || target?.action === 'SUSPENDED' ? 'danger' : 'primary'} disabled={reason.trim().length < 3} loading={act.isPending} onPress={() => act.mutate()} />
+            <Button title="Cancel" variant="ghost" onPress={() => setTarget(null)} />
+          </View>
         </View>
-      ))}</ScrollView>
+      </Modal>
     </Screen>
   );
 }
