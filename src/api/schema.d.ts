@@ -4258,7 +4258,7 @@ export interface paths {
                             senderType: "PATIENT" | "AI" | "DOCTOR" | "SYSTEM";
                             senderId: string | null;
                             /** @enum {string} */
-                            type: "TEXT" | "VOICE_NOTE" | "IMAGE" | "FILE";
+                            type: "TEXT" | "VOICE_NOTE" | "IMAGE" | "VIDEO" | "FILE";
                             text: string | null;
                             transcript: string | null;
                             attachment: {
@@ -4330,7 +4330,7 @@ export interface paths {
                                 senderType: "PATIENT" | "AI" | "DOCTOR" | "SYSTEM";
                                 senderId: string | null;
                                 /** @enum {string} */
-                                type: "TEXT" | "VOICE_NOTE" | "IMAGE" | "FILE";
+                                type: "TEXT" | "VOICE_NOTE" | "IMAGE" | "VIDEO" | "FILE";
                                 text: string | null;
                                 transcript: string | null;
                                 attachment: {
@@ -4350,7 +4350,7 @@ export interface paths {
                                 senderType: "PATIENT" | "AI" | "DOCTOR" | "SYSTEM";
                                 senderId: string | null;
                                 /** @enum {string} */
-                                type: "TEXT" | "VOICE_NOTE" | "IMAGE" | "FILE";
+                                type: "TEXT" | "VOICE_NOTE" | "IMAGE" | "VIDEO" | "FILE";
                                 text: string | null;
                                 transcript: string | null;
                                 attachment: {
@@ -4407,7 +4407,7 @@ export interface paths {
         };
         get?: never;
         put?: never;
-        /** Send a voice note or photo (multipart: file, kind=voice|image, durationSec, idempotencyKey) */
+        /** Send a voice note, photo or video (multipart: file, kind=voice|image|video, durationSec, idempotencyKey). Limits: voice/photo 15 MB, video 50 MB. */
         post: {
             parameters: {
                 query?: never;
@@ -4421,7 +4421,7 @@ export interface paths {
                 content: {
                     "multipart/form-data": {
                         /** @enum {string} */
-                        kind: "voice" | "image";
+                        kind: "voice" | "image" | "video";
                         durationSec?: number | null;
                         idempotencyKey?: string;
                     };
@@ -4442,7 +4442,7 @@ export interface paths {
                                 senderType: "PATIENT" | "AI" | "DOCTOR" | "SYSTEM";
                                 senderId: string | null;
                                 /** @enum {string} */
-                                type: "TEXT" | "VOICE_NOTE" | "IMAGE" | "FILE";
+                                type: "TEXT" | "VOICE_NOTE" | "IMAGE" | "VIDEO" | "FILE";
                                 text: string | null;
                                 transcript: string | null;
                                 attachment: {
@@ -4462,7 +4462,7 @@ export interface paths {
                                 senderType: "PATIENT" | "AI" | "DOCTOR" | "SYSTEM";
                                 senderId: string | null;
                                 /** @enum {string} */
-                                type: "TEXT" | "VOICE_NOTE" | "IMAGE" | "FILE";
+                                type: "TEXT" | "VOICE_NOTE" | "IMAGE" | "VIDEO" | "FILE";
                                 text: string | null;
                                 transcript: string | null;
                                 attachment: {
