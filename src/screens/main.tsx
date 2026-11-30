@@ -149,18 +149,82 @@ function HospitalHome() {
   );
 }
 
+type Metric = { current: number | null; previous: number | null; change: number | null; changePct: number | null };
+const fmtSecs = (v: number | null) => (v === null ? '—' : v < 60 ? `${Math.round(v)}s` : v < 3600 ? `${Math.floor(v / 60)}m ${Math.round(v % 60)}s` : `${(v / 3600).toFixed(1)}h`);
+
+/** Headline number plus its change against the previous period (arrow and words, not colour alone). */
+function DeltaStat({ label, m, format = (v) => (v === null ? '—' : v.toLocaleString('en-NG')), goodWhen = 'up' }: { label: string; m: Metric; format?: (v: number | null) => string; goodWhen?: 'up' | 'down' | 'neither' }) {
+  const ch = m.change;
+  const good = ch === null || ch === 0 || goodWhen === 'neither' ? null : (ch > 0) === (goodWhen === 'up');
+  const pct = m.changePct === null ? null : `${m.changePct > 0 ? '+' : ''}${m.changePct.toFixed(1)}%`;
+  return (
+    <Card style={{ flexBasis: '47%', flexGrow: 1 }}>
+      <T size={12} color={colors.muted}>{label}</T>
+      <T weight="bold" size={24}>{format(m.current)}</T>
+      <T size={11} color={good === null ? colors.muted : good ? '#006300' : colors.red}>
+        {ch === null ? 'No comparison' : `${ch > 0 ? '▲' : ch < 0 ? '▼' : '■'} ${pct ?? format(ch)} vs ${format(m.previous)}`}
+      </T>
+    </Card>
+  );
+}
+
+const SLA_TONE = { ok: ['green', 'on time'], due_soon: ['orange', 'due soon'], breached: ['red', 'overdue'] } as const;
+
 function AdminHome() {
-  const s = useQuery({ queryKey: ['admin-stats'], queryFn: async () => unwrap(await api.GET('/api/v1/admin/stats')) });
+  const [period, setPeriod] = useState<'last_7' | 'last_30' | 'last_90'>('last_30');
+  const query = { params: { query: { period, compare: 'previous_period' as const, groupBy: 'auto' as const } } };
+  const ov = useQuery({ queryKey: ['an-overview', period], queryFn: async () => unwrap(await api.GET('/api/v1/admin/analytics/overview', query)) });
+  const ops = useQuery({ queryKey: ['an-ops', period], refetchInterval: 60_000, queryFn: async () => unwrap(await api.GET('/api/v1/admin/analytics/operations', query)) });
+  const att = useQuery({ queryKey: ['admin-attention'], refetchInterval: 60_000, queryFn: async () => unwrap(await api.GET('/api/v1/admin/attention')) });
+  const naira = (k: number | null) => (k === null ? '—' : `₦${(k / 100).toLocaleString('en-NG')}`);
+  const pctF = (v: number | null) => (v === null ? '—' : `${v.toFixed(1)}%`);
   return (
     <Screen>
       <H1>Platform overview</H1>
-      <Sub>Clinical records are not accessible from the admin console.</Sub>
-      {s.isLoading ? <Loader /> : s.error ? <ErrorText error={s.error} /> : s.data && (
+      <Sub>Aggregated figures only. Clinical records are not accessible from the admin console. Full analytics are on the web console.</Sub>
+
+      {att.data && (att.data.overdueCases.length > 0 || att.data.hospitalsToVerify.length > 0 || att.data.doctorsToVerify.length > 0) && (
+        <Card style={{ marginTop: 12, backgroundColor: att.data.overdueCases.length ? colors.redBg : colors.surface }}>
+          <T weight="bold">Needs attention</T>
+          {att.data.overdueCases.length > 0 && <T size={13} color={colors.red}>⚠ {att.data.overdueCases.length} patient(s) waiting past their triage target</T>}
+          {[...att.data.hospitalsToVerify.map((h) => ({ id: h.id, name: h.name, kind: 'Hospital', state: h.state, age: h.ageHours })), ...att.data.doctorsToVerify.map((d) => ({ id: d.id, name: d.name, kind: 'Licence', state: d.state, age: d.ageHours }))].slice(0, 8).map((x) => (
+            <Pressable key={x.id} onPress={() => router.push('/(tabs)/verify')} style={{ flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', paddingVertical: 6, gap: 8 }}>
+              <T size={13} style={{ flex: 1 }} numberOfLines={1}>{x.kind}: {x.name}</T>
+              <T size={11} color={colors.muted}>{x.age < 48 ? `${x.age}h` : `${Math.round(x.age / 24)}d`}</T>
+              <Pill label={SLA_TONE[x.state][1]} tone={SLA_TONE[x.state][0]} />
+            </Pressable>
+          ))}
+        </Card>
+      )}
+
+      <View style={{ flexDirection: 'row', gap: 8, marginVertical: 12 }}>
+        {(['last_7', 'last_30', 'last_90'] as const).map((p) => (
+          <Pressable key={p} onPress={() => setPeriod(p)} style={{ paddingHorizontal: 14, paddingVertical: 6, borderRadius: 16, backgroundColor: period === p ? colors.ink : colors.surface }}>
+            <T size={13} color={period === p ? colors.white : colors.ink}>{p.replace('last_', '')} days</T>
+          </Pressable>
+        ))}
+      </View>
+      {ov.isLoading ? <Loader /> : ov.error ? <ErrorText error={ov.error} /> : ov.data && (
         <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 10 }}>
-          <Stat label="Patients" value={s.data.users.PATIENT ?? 0} /><Stat label="Doctors" value={s.data.users.DOCTOR ?? 0} />
-          <Stat label="Hospitals to review" value={s.data.hospitals.pending} alert={s.data.hospitals.pending > 0} /><Stat label="Doctors to verify" value={s.data.doctorsPendingVerification} />
-          <Stat label="Consultations (24h)" value={s.data.encountersLast24h} /><Stat label="Overdue handoffs" value={s.data.overdueHandoffs} alert={s.data.overdueHandoffs > 0} />
+          <DeltaStat label="Consultations" m={ov.data.kpis.consultations} />
+          <DeltaStat label="Emergencies" m={ov.data.kpis.emergencies} goodWhen="neither" />
+          <DeltaStat label="Reached a doctor" m={ov.data.kpis.reachedDoctorPct} format={pctF} />
+          <DeltaStat label="Fees collected" m={ov.data.kpis.revenueKobo} format={naira} />
+          <DeltaStat label="New patients" m={ov.data.kpis.newPatients} />
+          <DeltaStat label="Active patients" m={ov.data.kpis.activePatients} />
         </View>
+      )}
+      {ops.data && (
+        <>
+          <T weight="bold" style={{ marginTop: 16, marginBottom: 8 }}>Response times</T>
+          <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 10 }}>
+            <DeltaStat label="Median time to a doctor" m={ops.data.overall.timeToAccept.p50} format={fmtSecs} goodWhen="down" />
+            <DeltaStat label="Within triage target" m={ops.data.overall.slaMetPct} format={pctF} />
+          </View>
+          <T size={13} color={colors.muted} style={{ marginTop: 8 }}>
+            Now: {ops.data.live.waiting.reduce((s, w) => s + w.waiting, 0)} waiting · {ops.data.live.doctorsOnDuty} of {ops.data.live.verifiedDoctors} doctors on duty
+          </T>
+        </>
       )}
     </Screen>
   );
