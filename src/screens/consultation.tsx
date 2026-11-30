@@ -7,6 +7,7 @@ import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import * as Crypto from 'expo-crypto';
 import * as ImagePicker from 'expo-image-picker';
 import * as WebBrowser from 'expo-web-browser';
+import { VideoView, useVideoPlayer } from 'expo-video';
 import { RecordingPresets, requestRecordingPermissionsAsync, setAudioModeAsync, useAudioPlayer, useAudioRecorder } from 'expo-audio';
 import { api, fileUrl, unwrap, type Message, type TriageLevel } from '../api/client';
 import { useMe } from '../auth/AuthContext';
@@ -31,6 +32,14 @@ function Photo({ attachmentId }: { attachmentId: string }) {
   return url ? <Image source={{ uri: url }} style={{ width: 200, height: 200, borderRadius: 8 }} /> : <T size={12}>Photo…</T>;
 }
 
+/** Videos load only when tapped, to spare data on slow or metered connections. */
+function VideoMessage({ attachmentId }: { attachmentId: string }) {
+  const [url, setUrl] = useState<string | null>(null);
+  const player = useVideoPlayer(url ? { uri: url } : null);
+  if (!url) return <Pressable onPress={async () => setUrl(await fileUrl(attachmentId))} style={{ paddingVertical: 4 }}><T weight="medium">▶ Load video</T></Pressable>;
+  return <VideoView player={player} style={{ width: 220, height: 280, borderRadius: 8, backgroundColor: '#000' }} nativeControls contentFit="contain" />;
+}
+
 function Bubble({ m, mine }: { m: Message; mine: boolean }) {
   const { t } = useTranslation();
   if (m.senderType === 'SYSTEM') return <View style={{ alignSelf: 'center', backgroundColor: colors.surface, padding: 10, borderRadius: 8, marginVertical: 6, maxWidth: '90%' }}><T size={12} color={colors.muted} style={{ textAlign: 'center' }}>{m.text}</T></View>;
@@ -41,6 +50,7 @@ function Bubble({ m, mine }: { m: Message; mine: boolean }) {
         {m.text ? <T color={mine ? colors.white : colors.ink}>{m.text}</T> : null}
         {m.attachment && m.type === 'VOICE_NOTE' && <VoiceNote attachmentId={m.attachment.id} />}
         {m.attachment && m.type === 'IMAGE' && <Photo attachmentId={m.attachment.id} />}
+        {m.attachment && m.type === 'VIDEO' && <VideoMessage attachmentId={m.attachment.id} />}
         {m.transcript ? <T size={12} color={mine ? '#ddd' : colors.muted}>“{m.transcript}”</T> : null}
       </View>
       <T size={10} color={colors.muted}>{new Date(m.createdAt).toLocaleTimeString('en-NG', { hour: '2-digit', minute: '2-digit' })}</T>
@@ -126,8 +136,12 @@ export function Consultation() {
   }
 
   async function pickPhoto() {
-    const r = await ImagePicker.launchImageLibraryAsync({ mediaTypes: ['images'], quality: 0.7 });
-    if (!r.canceled && r.assets[0]) await queue({ key: Crypto.randomUUID(), encounterId: id, kind: 'image', fileUri: r.assets[0].uri, mimeType: r.assets[0].mimeType ?? 'image/jpeg' });
+    const r = await ImagePicker.launchImageLibraryAsync({ mediaTypes: ['images', 'videos'], quality: 0.7, videoMaxDuration: 120 });
+    const a = r.canceled ? null : r.assets[0];
+    if (!a) return;
+    const video = a.type === 'video';
+    if (a.fileSize && a.fileSize > (video ? 50 : 15) * 1024 * 1024) return Alert.alert('', video ? 'Videos can be up to 50 MB. Try a shorter clip.' : 'Photos can be up to 15 MB.');
+    await queue({ key: Crypto.randomUUID(), encounterId: id, kind: video ? 'video' : 'image', fileUri: a.uri, mimeType: a.mimeType ?? (video ? 'video/mp4' : 'image/jpeg'), durationSec: video && a.duration ? Math.round(a.duration / 1000) : undefined });
   }
 
   const startCall = useMutation({
@@ -188,7 +202,7 @@ export function Consultation() {
           onContentSizeChange={() => list.current?.scrollToEnd({ animated: true })}
           ListFooterComponent={
             <>
-              {pending.map((p) => <View key={p.key} style={{ alignItems: 'flex-end', opacity: 0.6, marginVertical: 5 }}><View style={{ backgroundColor: colors.ink, padding: 12, borderRadius: 18 }}><T color={colors.white}>{p.text ?? (p.kind === 'voice' ? t('chat.voiceNote') : t('chat.photo'))}</T></View><T size={10} color={colors.muted}>{online ? 'Sending…' : 'Waiting for network'}</T></View>)}
+              {pending.map((p) => <View key={p.key} style={{ alignItems: 'flex-end', opacity: 0.6, marginVertical: 5 }}><View style={{ backgroundColor: colors.ink, padding: 12, borderRadius: 18 }}><T color={colors.white}>{p.text ?? (p.kind === 'voice' ? t('chat.voiceNote') : p.kind === 'video' ? t('chat.video') : t('chat.photo'))}</T></View><T size={10} color={colors.muted}>{online ? 'Sending…' : 'Waiting for network'}</T></View>)}
               {aiThinking && <T size={13} color={colors.muted}>{t('chat.aiTyping')}</T>}
             </>
           }

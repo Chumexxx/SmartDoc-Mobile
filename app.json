@@ -75,7 +75,8 @@
       "@config-plugins/react-native-webrtc",
       "expo-font",
       "expo-splash-screen",
-      "expo-sharing"
+      "expo-sharing",
+      "expo-video"
     ],
     "extra": {
       "apiUrl": "http://10.0.2.2:4000"

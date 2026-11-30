@@ -8,7 +8,7 @@
 export interface OutboxItem {
   key: string;
   encounterId: string;
-  kind: 'text' | 'voice' | 'image';
+  kind: 'text' | 'voice' | 'image' | 'video';
   text?: string;
   fileUri?: string;
   mimeType?: string;

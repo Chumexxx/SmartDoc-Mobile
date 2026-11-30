@@ -67,7 +67,7 @@ export const outbox = new Outbox(web ? new MemoryOutboxStore() : new SqliteOutbo
     if (item.kind === 'text') {
       unwrap(await api.POST('/api/v1/encounters/{id}/messages', { params: { path: { id: item.encounterId } }, body: { text: item.text!, idempotencyKey: item.key } }));
     } else {
-      await uploadFile(`/api/v1/encounters/${item.encounterId}/attachments`, { uri: item.fileUri!, name: item.kind === 'voice' ? 'voice-note.m4a' : 'photo.jpg', type: item.mimeType ?? 'application/octet-stream' }, {
+      await uploadFile(`/api/v1/encounters/${item.encounterId}/attachments`, { uri: item.fileUri!, name: item.kind === 'voice' ? 'voice-note.m4a' : item.kind === 'video' ? 'video.mp4' : 'photo.jpg', type: item.mimeType ?? 'application/octet-stream' }, {
         kind: item.kind,
         idempotencyKey: item.key,
         ...(item.durationSec ? { durationSec: String(item.durationSec) } : {}),

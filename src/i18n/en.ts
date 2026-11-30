@@ -31,11 +31,11 @@ export const en = {
   status: { AI_INTAKE: 'With assistant', AWAITING_DOCTOR: 'Finding a doctor', AWAITING_PAYMENT: 'Payment needed', WITH_DOCTOR: 'With doctor', CLOSED: 'Closed' },
   triage: { RED: 'Emergency', ORANGE: 'Very urgent', YELLOW: 'Urgent', GREEN: 'Routine' },
   chat: {
-    placeholder: 'Describe how you feel…', record: 'Record a voice note', stopRecording: 'Stop and send', recording: 'Recording…', attachPhoto: 'Send a photo',
+    placeholder: 'Describe how you feel…', record: 'Record a voice note', stopRecording: 'Stop and send', recording: 'Recording…', attachPhoto: 'Send a photo or video',
     aiTyping: 'SmartDoc is thinking…', askDoctor: 'Talk to a doctor', endConsultation: 'End consultation', confirmEnd: 'End this consultation?',
     emergencyTitle: 'This may be an emergency', emergencyBody: 'Go to the nearest hospital emergency department now or call 112. A SmartDoc doctor is being alerted.',
     call112: 'Call 112', waitingDoctor: 'We’re finding a doctor for you. You’ll be notified when they join.', payToStart: 'Pay ₦{{amount}} to start your consultation',
-    pay: 'Pay now', closed: 'This consultation is closed.', voiceNote: 'Voice note', photo: 'Photo', you: 'You', assistant: 'SmartDoc assistant',
+    pay: 'Pay now', closed: 'This consultation is closed.', voiceNote: 'Voice note', photo: 'Photo', video: 'Video', you: 'You', assistant: 'SmartDoc assistant',
     offline: 'You’re offline. Messages will send when you reconnect.', voiceCall: 'Voice call', videoCall: 'Video call', micDenied: 'Allow microphone access to record.',
   },
   call: { incoming: 'Incoming {{type}} call', from: 'from {{name}}', answer: 'Answer', decline: 'Decline', end: 'End call', connecting: 'Connecting…', video: 'video', voice: 'voice' },
