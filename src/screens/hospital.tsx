@@ -28,7 +28,7 @@ export function HospitalHome() {
   return (
     <Screen>
       <H1>{m?.hospitalName ?? 'Hospital'}</H1>
-      <Sub>{m?.hospitalVerified ? 'Live overview' : 'Awaiting SmartDoc verification. You can invite your doctors in the meantime.'}</Sub>
+      <Sub>{m?.hospitalVerified ? 'Live overview' : 'Awaiting SmartDoc verification (usually within 48 hours). You can invite doctors once it is verified.'}</Sub>
       {d.isLoading ? <Loader /> : d.error ? <ErrorText error={d.error} /> : d.data && (
         <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 10 }}>
           <Stat label="Emergency (active)" value={d.data.activeByTriage.RED} alert={d.data.activeByTriage.RED > 0} />
@@ -85,6 +85,8 @@ const ENDED_BY: Record<string, string> = { HOSPITAL: 'Access removed by the hosp
 /** Doctors and administrators: who has access through this hospital, invitations, removal. */
 export function HospitalDoctors() {
   const hospitalId = useHospitalId();
+  const me = useMe();
+  const verified = !!me.memberships.find((m) => m.hospitalId === hospitalId)?.hospitalVerified;
   const [tab, setTab] = useState<'doctors' | 'former' | 'admins' | 'invite' | 'settings'>('doctors');
   const members = useMembers(hospitalId);
   const invites = useInvites(hospitalId);
@@ -143,7 +145,12 @@ export function HospitalDoctors() {
           )}
           {tab === 'invite' && (
             <>
-              <InviteForm hospitalId={hospitalId} />
+              {verified ? <InviteForm hospitalId={hospitalId} /> : (
+                <Card style={{ backgroundColor: '#fffaeb', marginTop: 8 }}>
+                  <T weight="bold">Invitations open once you're verified</T>
+                  <T size={13} color={colors.muted}>SmartDoc checks every hospital against the national facility registry and its documents first. Upload documents on the SmartDoc website; we usually review within 48 hours.</T>
+                </Card>
+              )}
               <SectionTitle>Sent invitations</SectionTitle>
               {!invites.data?.length ? <T color={colors.muted}>None yet.</T> : invites.data.map((i) => (
                 <View key={i.id} style={{ paddingVertical: 10, borderBottomWidth: 1, borderColor: colors.line, flexDirection: 'row', alignItems: 'center', gap: 8 }}>

@@ -89,14 +89,11 @@ export interface paths {
                 content: {
                     "application/json": {
                         hospital: {
-                            name: string;
-                            registrationNumber: string;
+                            facilityCode: string;
                             /** Format: email */
                             email: string;
                             phone?: string;
                             address?: string;
-                            city?: string;
-                            state?: string;
                             /** Format: uri */
                             website?: string;
                             description?: string;
@@ -1647,6 +1644,432 @@ export interface paths {
         };
         trace?: never;
     };
+    "/api/v1/me/consents": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Hospitals you have allowed to see your records */
+        get: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path?: never;
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description Success */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            id: string;
+                            hospitalId: string;
+                            hospitalName: string;
+                            /** @enum {string} */
+                            scope: "FULL_RECORD" | "ENCOUNTERS_ONLY";
+                            grantedAt: string;
+                            revokedAt: string | null;
+                        }[];
+                    };
+                };
+                /** @description Validation error */
+                400: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content?: never;
+                };
+                /** @description Not signed in */
+                401: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content?: never;
+                };
+                /** @description Not allowed */
+                403: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content?: never;
+                };
+            };
+        };
+        put?: never;
+        /** Allow a hospital to see your records */
+        post: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path?: never;
+                cookie?: never;
+            };
+            requestBody?: {
+                content: {
+                    "application/json": {
+                        /** Format: uuid */
+                        hospitalId: string;
+                        /** @enum {string} */
+                        scope: "FULL_RECORD" | "ENCOUNTERS_ONLY";
+                    };
+                };
+            };
+            responses: {
+                /** @description Success */
+                201: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            id: string;
+                        };
+                    };
+                };
+                /** @description Validation error */
+                400: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content?: never;
+                };
+                /** @description Not signed in */
+                401: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content?: never;
+                };
+                /** @description Not allowed */
+                403: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content?: never;
+                };
+            };
+        };
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/me/consents/{id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post?: never;
+        /** Withdraw a hospital’s access to your records */
+        delete: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    id: string;
+                };
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description Success */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content?: never;
+                };
+                /** @description Validation error */
+                400: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content?: never;
+                };
+                /** @description Not signed in */
+                401: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content?: never;
+                };
+                /** @description Not allowed */
+                403: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content?: never;
+                };
+            };
+        };
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/me/access-log": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Who has accessed your health records (patients) */
+        get: {
+            parameters: {
+                query?: {
+                    page?: number;
+                    pageSize?: number;
+                };
+                header?: never;
+                path?: never;
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description Success */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            at: string;
+                            action: string;
+                            description: string;
+                            actorName: string | null;
+                            actorRole: string | null;
+                        }[];
+                    };
+                };
+                /** @description Validation error */
+                400: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content?: never;
+                };
+                /** @description Not signed in */
+                401: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content?: never;
+                };
+                /** @description Not allowed */
+                403: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content?: never;
+                };
+            };
+        };
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/me/export": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Download a copy of all your data (JSON) */
+        get: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path?: never;
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description Success */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content?: never;
+                };
+                /** @description Validation error */
+                400: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content?: never;
+                };
+                /** @description Not signed in */
+                401: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content?: never;
+                };
+                /** @description Not allowed */
+                403: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content?: never;
+                };
+            };
+        };
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/me/delete-account": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** What deleting your account would do (for the confirmation dialog) */
+        get: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path?: never;
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description Success */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            canDelete: boolean;
+                            blockedReason: string | null;
+                            needsSecondFactor: boolean;
+                            hospitals: {
+                                id: string;
+                                name: string;
+                                /** @enum {string} */
+                                role: "ADMIN" | "DOCTOR";
+                            }[];
+                            soleAdminOf: {
+                                id: string;
+                                name: string;
+                                doctors: number;
+                            }[];
+                            openConsultations: number;
+                        };
+                    };
+                };
+                /** @description Validation error */
+                400: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content?: never;
+                };
+                /** @description Not signed in */
+                401: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content?: never;
+                };
+                /** @description Not allowed */
+                403: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content?: never;
+                };
+            };
+        };
+        put?: never;
+        /** Delete your account. Needs your password, a second factor if two-step verification is on, and confirm: "DELETE". A hospital’s only administrator must also pass closeHospitals: true (the hospital’s account closes and its doctors lose access). */
+        post: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path?: never;
+                cookie?: never;
+            };
+            requestBody?: {
+                content: {
+                    "application/json": {
+                        password: string;
+                        /** @enum {string} */
+                        confirm: "DELETE";
+                        code?: string;
+                        recoveryCode?: string;
+                        /** @default false */
+                        closeHospitals?: boolean;
+                    };
+                };
+            };
+            responses: {
+                /** @description Success */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            /** @enum {boolean} */
+                            ok: true;
+                            hospitalsClosed: number;
+                            requeued: number;
+                        };
+                    };
+                };
+                /** @description Validation error */
+                400: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content?: never;
+                };
+                /** @description Not signed in */
+                401: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content?: never;
+                };
+                /** @description Not allowed */
+                403: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content?: never;
+                };
+            };
+        };
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/me/patient-profile": {
         parameters: {
             query?: never;
@@ -2220,432 +2643,6 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
-    "/api/v1/me/consents": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        /** Hospitals you have allowed to see your records */
-        get: {
-            parameters: {
-                query?: never;
-                header?: never;
-                path?: never;
-                cookie?: never;
-            };
-            requestBody?: never;
-            responses: {
-                /** @description Success */
-                200: {
-                    headers: {
-                        [name: string]: unknown;
-                    };
-                    content: {
-                        "application/json": {
-                            id: string;
-                            hospitalId: string;
-                            hospitalName: string;
-                            /** @enum {string} */
-                            scope: "FULL_RECORD" | "ENCOUNTERS_ONLY";
-                            grantedAt: string;
-                            revokedAt: string | null;
-                        }[];
-                    };
-                };
-                /** @description Validation error */
-                400: {
-                    headers: {
-                        [name: string]: unknown;
-                    };
-                    content?: never;
-                };
-                /** @description Not signed in */
-                401: {
-                    headers: {
-                        [name: string]: unknown;
-                    };
-                    content?: never;
-                };
-                /** @description Not allowed */
-                403: {
-                    headers: {
-                        [name: string]: unknown;
-                    };
-                    content?: never;
-                };
-            };
-        };
-        put?: never;
-        /** Allow a hospital to see your records */
-        post: {
-            parameters: {
-                query?: never;
-                header?: never;
-                path?: never;
-                cookie?: never;
-            };
-            requestBody?: {
-                content: {
-                    "application/json": {
-                        /** Format: uuid */
-                        hospitalId: string;
-                        /** @enum {string} */
-                        scope: "FULL_RECORD" | "ENCOUNTERS_ONLY";
-                    };
-                };
-            };
-            responses: {
-                /** @description Success */
-                201: {
-                    headers: {
-                        [name: string]: unknown;
-                    };
-                    content: {
-                        "application/json": {
-                            id: string;
-                        };
-                    };
-                };
-                /** @description Validation error */
-                400: {
-                    headers: {
-                        [name: string]: unknown;
-                    };
-                    content?: never;
-                };
-                /** @description Not signed in */
-                401: {
-                    headers: {
-                        [name: string]: unknown;
-                    };
-                    content?: never;
-                };
-                /** @description Not allowed */
-                403: {
-                    headers: {
-                        [name: string]: unknown;
-                    };
-                    content?: never;
-                };
-            };
-        };
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
-    "/api/v1/me/consents/{id}": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        get?: never;
-        put?: never;
-        post?: never;
-        /** Withdraw a hospital’s access to your records */
-        delete: {
-            parameters: {
-                query?: never;
-                header?: never;
-                path: {
-                    id: string;
-                };
-                cookie?: never;
-            };
-            requestBody?: never;
-            responses: {
-                /** @description Success */
-                200: {
-                    headers: {
-                        [name: string]: unknown;
-                    };
-                    content?: never;
-                };
-                /** @description Validation error */
-                400: {
-                    headers: {
-                        [name: string]: unknown;
-                    };
-                    content?: never;
-                };
-                /** @description Not signed in */
-                401: {
-                    headers: {
-                        [name: string]: unknown;
-                    };
-                    content?: never;
-                };
-                /** @description Not allowed */
-                403: {
-                    headers: {
-                        [name: string]: unknown;
-                    };
-                    content?: never;
-                };
-            };
-        };
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
-    "/api/v1/me/access-log": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        /** Who has accessed your health records (patients) */
-        get: {
-            parameters: {
-                query?: {
-                    page?: number;
-                    pageSize?: number;
-                };
-                header?: never;
-                path?: never;
-                cookie?: never;
-            };
-            requestBody?: never;
-            responses: {
-                /** @description Success */
-                200: {
-                    headers: {
-                        [name: string]: unknown;
-                    };
-                    content: {
-                        "application/json": {
-                            at: string;
-                            action: string;
-                            description: string;
-                            actorName: string | null;
-                            actorRole: string | null;
-                        }[];
-                    };
-                };
-                /** @description Validation error */
-                400: {
-                    headers: {
-                        [name: string]: unknown;
-                    };
-                    content?: never;
-                };
-                /** @description Not signed in */
-                401: {
-                    headers: {
-                        [name: string]: unknown;
-                    };
-                    content?: never;
-                };
-                /** @description Not allowed */
-                403: {
-                    headers: {
-                        [name: string]: unknown;
-                    };
-                    content?: never;
-                };
-            };
-        };
-        put?: never;
-        post?: never;
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
-    "/api/v1/me/export": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        /** Download a copy of all your data (JSON) */
-        get: {
-            parameters: {
-                query?: never;
-                header?: never;
-                path?: never;
-                cookie?: never;
-            };
-            requestBody?: never;
-            responses: {
-                /** @description Success */
-                200: {
-                    headers: {
-                        [name: string]: unknown;
-                    };
-                    content?: never;
-                };
-                /** @description Validation error */
-                400: {
-                    headers: {
-                        [name: string]: unknown;
-                    };
-                    content?: never;
-                };
-                /** @description Not signed in */
-                401: {
-                    headers: {
-                        [name: string]: unknown;
-                    };
-                    content?: never;
-                };
-                /** @description Not allowed */
-                403: {
-                    headers: {
-                        [name: string]: unknown;
-                    };
-                    content?: never;
-                };
-            };
-        };
-        put?: never;
-        post?: never;
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
-    "/api/v1/me/delete-account": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        /** What deleting your account would do (for the confirmation dialog) */
-        get: {
-            parameters: {
-                query?: never;
-                header?: never;
-                path?: never;
-                cookie?: never;
-            };
-            requestBody?: never;
-            responses: {
-                /** @description Success */
-                200: {
-                    headers: {
-                        [name: string]: unknown;
-                    };
-                    content: {
-                        "application/json": {
-                            canDelete: boolean;
-                            blockedReason: string | null;
-                            needsSecondFactor: boolean;
-                            hospitals: {
-                                id: string;
-                                name: string;
-                                /** @enum {string} */
-                                role: "ADMIN" | "DOCTOR";
-                            }[];
-                            soleAdminOf: {
-                                id: string;
-                                name: string;
-                                doctors: number;
-                            }[];
-                            openConsultations: number;
-                        };
-                    };
-                };
-                /** @description Validation error */
-                400: {
-                    headers: {
-                        [name: string]: unknown;
-                    };
-                    content?: never;
-                };
-                /** @description Not signed in */
-                401: {
-                    headers: {
-                        [name: string]: unknown;
-                    };
-                    content?: never;
-                };
-                /** @description Not allowed */
-                403: {
-                    headers: {
-                        [name: string]: unknown;
-                    };
-                    content?: never;
-                };
-            };
-        };
-        put?: never;
-        /** Delete your account. Needs your password, a second factor if two-step verification is on, and confirm: "DELETE". A hospital’s only administrator must also pass closeHospitals: true (the hospital’s account closes and its doctors lose access). */
-        post: {
-            parameters: {
-                query?: never;
-                header?: never;
-                path?: never;
-                cookie?: never;
-            };
-            requestBody?: {
-                content: {
-                    "application/json": {
-                        password: string;
-                        /** @enum {string} */
-                        confirm: "DELETE";
-                        code?: string;
-                        recoveryCode?: string;
-                        /** @default false */
-                        closeHospitals?: boolean;
-                    };
-                };
-            };
-            responses: {
-                /** @description Success */
-                200: {
-                    headers: {
-                        [name: string]: unknown;
-                    };
-                    content: {
-                        "application/json": {
-                            /** @enum {boolean} */
-                            ok: true;
-                            hospitalsClosed: number;
-                            requeued: number;
-                        };
-                    };
-                };
-                /** @description Validation error */
-                400: {
-                    headers: {
-                        [name: string]: unknown;
-                    };
-                    content?: never;
-                };
-                /** @description Not signed in */
-                401: {
-                    headers: {
-                        [name: string]: unknown;
-                    };
-                    content?: never;
-                };
-                /** @description Not allowed */
-                403: {
-                    headers: {
-                        [name: string]: unknown;
-                    };
-                    content?: never;
-                };
-            };
-        };
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
     "/api/v1/me/devices": {
         parameters: {
             query?: never;
@@ -2986,7 +2983,7 @@ export interface paths {
             path?: never;
             cookie?: never;
         };
-        /** Hospital details (members of the hospital) */
+        /** Hospital details (its administrators) */
         get: {
             parameters: {
                 query?: never;
@@ -3054,7 +3051,7 @@ export interface paths {
         delete?: never;
         options?: never;
         head?: never;
-        /** Update hospital details (hospital admins) */
+        /** Update hospital details (hospital administrators) */
         patch: {
             parameters: {
                 query?: never;
@@ -6051,7 +6048,7 @@ export interface paths {
             path?: never;
             cookie?: never;
         };
-        /** All your prescriptions (patients) */
+        /** All your prescriptions (patients: issued to you; doctors: issued by you) */
         get: {
             parameters: {
                 query?: never;
@@ -6451,7 +6448,7 @@ export interface paths {
             path?: never;
             cookie?: never;
         };
-        /** My patients: everyone you have treated, plus patients who shared their full record with your hospital */
+        /** My patients: everyone you may currently open, and why */
         get: {
             parameters: {
                 query?: {
@@ -7233,6 +7230,119 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/admin/users/{id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** One account in detail: memberships, activity counts, live sessions, recent actions and internal notes (no clinical content) */
+        get: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    id: string;
+                };
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description Success */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            id: string;
+                            email: string;
+                            firstName: string;
+                            lastName: string;
+                            /** @enum {string} */
+                            role: "PATIENT" | "DOCTOR" | "HOSPITAL" | "ADMIN" | "SUPER_ADMIN";
+                            /** @enum {string} */
+                            status: "PENDING" | "ACTIVE" | "SUSPENDED" | "DEACTIVATED";
+                            mfaEnabled: boolean;
+                            lastLoginAt: string | null;
+                            createdAt: string;
+                            phone: string | null;
+                            emailVerified: boolean;
+                            doctor: {
+                                mdcnLicenseNumber: string;
+                                specialty: string | null;
+                                /** @enum {string} */
+                                verificationStatus: "PENDING" | "VERIFIED" | "REJECTED";
+                                onDuty: boolean;
+                            } | null;
+                            memberships: {
+                                hospitalId: string;
+                                hospital: string;
+                                /** @enum {string} */
+                                role: "ADMIN" | "DOCTOR";
+                                active: boolean;
+                            }[];
+                            counts: {
+                                consultationsAsPatient: number;
+                                consultationsAsDoctor: number;
+                                prescriptionsIssued: number;
+                                payments: number;
+                            };
+                            sessions: {
+                                id: string;
+                                userAgent: string | null;
+                                ip: string | null;
+                                startedAt: string;
+                                expiresAt: string;
+                            }[];
+                            recentActivity: {
+                                id: string;
+                                action: string;
+                                resourceType: string | null;
+                                ip: string | null;
+                                at: string;
+                            }[];
+                            notes: {
+                                id: string;
+                                body: string;
+                                author: string;
+                                createdAt: string;
+                            }[];
+                        };
+                    };
+                };
+                /** @description Validation error */
+                400: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content?: never;
+                };
+                /** @description Not signed in */
+                401: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content?: never;
+                };
+                /** @description Not allowed */
+                403: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content?: never;
+                };
+            };
+        };
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/admin/users/{id}/status": {
         parameters: {
             query?: never;
@@ -7312,7 +7422,7 @@ export interface paths {
         };
         get?: never;
         put?: never;
-        /** Clear a user’s authenticator so they can set it up again (e.g. lost phone) */
+        /** Clear a user’s authenticator and recovery codes so they can set it up again (e.g. lost phone) */
         post: {
             parameters: {
                 query?: never;
@@ -7577,6 +7687,145 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/admin/users/{id}/notes": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Add an internal note to an account (visible to administrators only; notes cannot be edited or deleted) */
+        post: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    id: string;
+                };
+                cookie?: never;
+            };
+            requestBody?: {
+                content: {
+                    "application/json": {
+                        body: string;
+                    };
+                };
+            };
+            responses: {
+                /** @description Success */
+                201: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            id: string;
+                            body: string;
+                            author: string;
+                            createdAt: string;
+                        };
+                    };
+                };
+                /** @description Validation error */
+                400: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content?: never;
+                };
+                /** @description Not signed in */
+                401: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content?: never;
+                };
+                /** @description Not allowed */
+                403: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content?: never;
+                };
+            };
+        };
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/admin/users/{id}/sign-out": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Sign an account out of every device (e.g. a lost phone or suspected compromise) */
+        post: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    id: string;
+                };
+                cookie?: never;
+            };
+            requestBody?: {
+                content: {
+                    "application/json": {
+                        reason: string;
+                    };
+                };
+            };
+            responses: {
+                /** @description Success */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            /** @enum {boolean} */
+                            ok: true;
+                            sessionsEnded: number;
+                        };
+                    };
+                };
+                /** @description Validation error */
+                400: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content?: never;
+                };
+                /** @description Not signed in */
+                401: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content?: never;
+                };
+                /** @description Not allowed */
+                403: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content?: never;
+                };
+            };
+        };
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/admin/hospitals": {
         parameters: {
             query?: never;
@@ -7614,6 +7863,19 @@ export interface paths {
                             verificationStatus: "PENDING" | "VERIFIED" | "REJECTED";
                             documentIds: string[];
                             createdAt: string;
+                            registry: {
+                                facilityCode: string;
+                                name: string;
+                                state: string;
+                                lga: string | null;
+                                ownership: string | null;
+                                facilityLevel: string | null;
+                                operationalStatus: string | null;
+                                registrationStatus: string | null;
+                                phone: string | null;
+                                email: string | null;
+                                source: string;
+                            } | null;
                         }[];
                     };
                 };
@@ -7686,6 +7948,77 @@ export interface paths {
                         "application/json": {
                             /** @enum {boolean} */
                             ok: true;
+                        };
+                    };
+                };
+                /** @description Validation error */
+                400: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content?: never;
+                };
+                /** @description Not signed in */
+                401: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content?: never;
+                };
+                /** @description Not allowed */
+                403: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content?: never;
+                };
+            };
+        };
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/admin/hospitals/{id}/close": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Close a hospital’s SmartDoc account (e.g. fraud or a closure request). Every doctor and administrator loses access through it. */
+        post: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    id: string;
+                };
+                cookie?: never;
+            };
+            requestBody?: {
+                content: {
+                    "application/json": {
+                        reason: string;
+                    };
+                };
+            };
+            responses: {
+                /** @description Success */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            /** @enum {boolean} */
+                            ok: true;
+                            doctorsRemoved: number;
+                            adminAccountsClosed: number;
+                            requeued: number;
                         };
                     };
                 };
@@ -8072,329 +8405,6 @@ export interface paths {
         };
         put?: never;
         post?: never;
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
-    "/api/v1/admin/users/{id}": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        /** One account in detail: memberships, activity counts, live sessions, recent actions and internal notes (no clinical content) */
-        get: {
-            parameters: {
-                query?: never;
-                header?: never;
-                path: {
-                    id: string;
-                };
-                cookie?: never;
-            };
-            requestBody?: never;
-            responses: {
-                /** @description Success */
-                200: {
-                    headers: {
-                        [name: string]: unknown;
-                    };
-                    content: {
-                        "application/json": {
-                            id: string;
-                            email: string;
-                            firstName: string;
-                            lastName: string;
-                            /** @enum {string} */
-                            role: "PATIENT" | "DOCTOR" | "HOSPITAL" | "ADMIN" | "SUPER_ADMIN";
-                            /** @enum {string} */
-                            status: "PENDING" | "ACTIVE" | "SUSPENDED" | "DEACTIVATED";
-                            mfaEnabled: boolean;
-                            lastLoginAt: string | null;
-                            createdAt: string;
-                            phone: string | null;
-                            emailVerified: boolean;
-                            doctor: {
-                                mdcnLicenseNumber: string;
-                                specialty: string | null;
-                                /** @enum {string} */
-                                verificationStatus: "PENDING" | "VERIFIED" | "REJECTED";
-                                onDuty: boolean;
-                            } | null;
-                            memberships: {
-                                hospitalId: string;
-                                hospital: string;
-                                /** @enum {string} */
-                                role: "ADMIN" | "DOCTOR";
-                                active: boolean;
-                            }[];
-                            counts: {
-                                consultationsAsPatient: number;
-                                consultationsAsDoctor: number;
-                                prescriptionsIssued: number;
-                                payments: number;
-                            };
-                            sessions: {
-                                id: string;
-                                userAgent: string | null;
-                                ip: string | null;
-                                startedAt: string;
-                                expiresAt: string;
-                            }[];
-                            recentActivity: {
-                                id: string;
-                                action: string;
-                                resourceType: string | null;
-                                ip: string | null;
-                                at: string;
-                            }[];
-                            notes: {
-                                id: string;
-                                body: string;
-                                author: string;
-                                createdAt: string;
-                            }[];
-                        };
-                    };
-                };
-                /** @description Validation error */
-                400: {
-                    headers: {
-                        [name: string]: unknown;
-                    };
-                    content?: never;
-                };
-                /** @description Not signed in */
-                401: {
-                    headers: {
-                        [name: string]: unknown;
-                    };
-                    content?: never;
-                };
-                /** @description Not allowed */
-                403: {
-                    headers: {
-                        [name: string]: unknown;
-                    };
-                    content?: never;
-                };
-            };
-        };
-        put?: never;
-        post?: never;
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
-    "/api/v1/admin/users/{id}/notes": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        get?: never;
-        put?: never;
-        /** Add an internal note to an account (visible to administrators only; notes cannot be edited or deleted) */
-        post: {
-            parameters: {
-                query?: never;
-                header?: never;
-                path: {
-                    id: string;
-                };
-                cookie?: never;
-            };
-            requestBody?: {
-                content: {
-                    "application/json": {
-                        body: string;
-                    };
-                };
-            };
-            responses: {
-                /** @description Success */
-                201: {
-                    headers: {
-                        [name: string]: unknown;
-                    };
-                    content: {
-                        "application/json": {
-                            id: string;
-                            body: string;
-                            author: string;
-                            createdAt: string;
-                        };
-                    };
-                };
-                /** @description Validation error */
-                400: {
-                    headers: {
-                        [name: string]: unknown;
-                    };
-                    content?: never;
-                };
-                /** @description Not signed in */
-                401: {
-                    headers: {
-                        [name: string]: unknown;
-                    };
-                    content?: never;
-                };
-                /** @description Not allowed */
-                403: {
-                    headers: {
-                        [name: string]: unknown;
-                    };
-                    content?: never;
-                };
-            };
-        };
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
-    "/api/v1/admin/users/{id}/sign-out": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        get?: never;
-        put?: never;
-        /** Sign an account out of every device (e.g. a lost phone or suspected compromise) */
-        post: {
-            parameters: {
-                query?: never;
-                header?: never;
-                path: {
-                    id: string;
-                };
-                cookie?: never;
-            };
-            requestBody?: {
-                content: {
-                    "application/json": {
-                        reason: string;
-                    };
-                };
-            };
-            responses: {
-                /** @description Success */
-                200: {
-                    headers: {
-                        [name: string]: unknown;
-                    };
-                    content: {
-                        "application/json": {
-                            /** @enum {boolean} */
-                            ok: true;
-                            sessionsEnded: number;
-                        };
-                    };
-                };
-                /** @description Validation error */
-                400: {
-                    headers: {
-                        [name: string]: unknown;
-                    };
-                    content?: never;
-                };
-                /** @description Not signed in */
-                401: {
-                    headers: {
-                        [name: string]: unknown;
-                    };
-                    content?: never;
-                };
-                /** @description Not allowed */
-                403: {
-                    headers: {
-                        [name: string]: unknown;
-                    };
-                    content?: never;
-                };
-            };
-        };
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
-    "/api/v1/admin/hospitals/{id}/close": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        get?: never;
-        put?: never;
-        /** Close a hospital’s SmartDoc account (e.g. fraud or a closure request). Every doctor and administrator loses access through it. */
-        post: {
-            parameters: {
-                query?: never;
-                header?: never;
-                path: {
-                    id: string;
-                };
-                cookie?: never;
-            };
-            requestBody?: {
-                content: {
-                    "application/json": {
-                        reason: string;
-                    };
-                };
-            };
-            responses: {
-                /** @description Success */
-                200: {
-                    headers: {
-                        [name: string]: unknown;
-                    };
-                    content: {
-                        "application/json": {
-                            /** @enum {boolean} */
-                            ok: true;
-                            doctorsRemoved: number;
-                            adminAccountsClosed: number;
-                            requeued: number;
-                        };
-                    };
-                };
-                /** @description Validation error */
-                400: {
-                    headers: {
-                        [name: string]: unknown;
-                    };
-                    content?: never;
-                };
-                /** @description Not signed in */
-                401: {
-                    headers: {
-                        [name: string]: unknown;
-                    };
-                    content?: never;
-                };
-                /** @description Not allowed */
-                403: {
-                    headers: {
-                        [name: string]: unknown;
-                    };
-                    content?: never;
-                };
-            };
-        };
         delete?: never;
         options?: never;
         head?: never;
@@ -10614,6 +10624,184 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/admin/support/metrics": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Support desk performance: volume, response and resolution times (p50/p90), SLA, reopen rate, satisfaction, by category and agent, backlog age */
+        get: {
+            parameters: {
+                query?: {
+                    period?: "today" | "last_7" | "last_30" | "last_90" | "month" | "quarter" | "year" | "custom";
+                    from?: string;
+                    to?: string;
+                    compare?: "none" | "previous_period" | "previous_year";
+                    groupBy?: "auto" | "day" | "week" | "month";
+                };
+                header?: never;
+                path?: never;
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description Success */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            range: {
+                                /** @enum {string} */
+                                period: "today" | "last_7" | "last_30" | "last_90" | "month" | "quarter" | "year" | "custom";
+                                from: string;
+                                to: string;
+                                days: number;
+                                /** @enum {string} */
+                                groupBy: "day" | "week" | "month";
+                                /** @enum {string} */
+                                compare: "none" | "previous_period" | "previous_year";
+                                previousFrom: string | null;
+                                previousTo: string | null;
+                                /** @enum {string} */
+                                tz: "Africa/Lagos";
+                            };
+                            totals: {
+                                opened: {
+                                    current: number | null;
+                                    previous: number | null;
+                                    change: number | null;
+                                    changePct: number | null;
+                                };
+                                resolved: {
+                                    current: number | null;
+                                    previous: number | null;
+                                    change: number | null;
+                                    changePct: number | null;
+                                };
+                                slaBreachedPct: {
+                                    current: number | null;
+                                    previous: number | null;
+                                    change: number | null;
+                                    changePct: number | null;
+                                };
+                                reopenRatePct: {
+                                    current: number | null;
+                                    previous: number | null;
+                                    change: number | null;
+                                    changePct: number | null;
+                                };
+                                csatAverage: {
+                                    current: number | null;
+                                    previous: number | null;
+                                    change: number | null;
+                                    changePct: number | null;
+                                };
+                                csatResponses: {
+                                    current: number | null;
+                                    previous: number | null;
+                                    change: number | null;
+                                    changePct: number | null;
+                                };
+                                contactFormSharePct: {
+                                    current: number | null;
+                                    previous: number | null;
+                                    change: number | null;
+                                    changePct: number | null;
+                                };
+                            };
+                            firstResponseHours: {
+                                n: number;
+                                avg: number | null;
+                                p50: number | null;
+                                p90: number | null;
+                            };
+                            resolutionHours: {
+                                n: number;
+                                avg: number | null;
+                                p50: number | null;
+                                p90: number | null;
+                            };
+                            targets: {
+                                [key: string]: {
+                                    firstResponse: number;
+                                    resolution: number;
+                                };
+                            };
+                            series: {
+                                bucket: string;
+                                opened: number;
+                                resolved: number;
+                            }[];
+                            byCategory: {
+                                key: string;
+                                opened: number;
+                                resolved: number;
+                                breached: number;
+                                medianFirstResponseHours: number | null;
+                                csatAverage: number | null;
+                                label: string;
+                            }[];
+                            byAgent: {
+                                key: string;
+                                opened: number;
+                                resolved: number;
+                                breached: number;
+                                medianFirstResponseHours: number | null;
+                                csatAverage: number | null;
+                                name: string;
+                            }[];
+                            backlog: {
+                                open: number;
+                                waitingOnRequester: number;
+                                urgent: number;
+                                buckets: {
+                                    key: string;
+                                    label: string;
+                                    count: number;
+                                }[];
+                            };
+                            csatDistribution: {
+                                rating: number;
+                                count: number;
+                            }[];
+                        };
+                    };
+                };
+                /** @description Validation error */
+                400: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content?: never;
+                };
+                /** @description Not signed in */
+                401: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content?: never;
+                };
+                /** @description Not allowed */
+                403: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content?: never;
+                };
+            };
+        };
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/admin/support/tickets": {
         parameters: {
             query?: never;
@@ -10726,6 +10914,81 @@ export interface paths {
         };
         put?: never;
         post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/admin/support/tickets/bulk": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Assign, prioritise or close up to 100 tickets at once */
+        post: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path?: never;
+                cookie?: never;
+            };
+            requestBody?: {
+                content: {
+                    "application/json": {
+                        ticketIds: string[];
+                        /** @enum {string} */
+                        action: "assign" | "unassign" | "close" | "resolve" | "priority";
+                        /** Format: uuid */
+                        assignedToId?: string;
+                        /** @enum {string} */
+                        priority?: "LOW" | "NORMAL" | "HIGH" | "URGENT";
+                    };
+                };
+            };
+            responses: {
+                /** @description Success */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            updated: number;
+                            skipped: {
+                                id: string;
+                                reason: string;
+                            }[];
+                        };
+                    };
+                };
+                /** @description Validation error */
+                400: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content?: never;
+                };
+                /** @description Not signed in */
+                401: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content?: never;
+                };
+                /** @description Not allowed */
+                403: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content?: never;
+                };
+            };
+        };
         delete?: never;
         options?: never;
         head?: never;
@@ -11454,81 +11717,6 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
-    "/api/v1/admin/support/tickets/bulk": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        get?: never;
-        put?: never;
-        /** Assign, prioritise or close up to 100 tickets at once */
-        post: {
-            parameters: {
-                query?: never;
-                header?: never;
-                path?: never;
-                cookie?: never;
-            };
-            requestBody?: {
-                content: {
-                    "application/json": {
-                        ticketIds: string[];
-                        /** @enum {string} */
-                        action: "assign" | "unassign" | "close" | "resolve" | "priority";
-                        /** Format: uuid */
-                        assignedToId?: string;
-                        /** @enum {string} */
-                        priority?: "LOW" | "NORMAL" | "HIGH" | "URGENT";
-                    };
-                };
-            };
-            responses: {
-                /** @description Success */
-                200: {
-                    headers: {
-                        [name: string]: unknown;
-                    };
-                    content: {
-                        "application/json": {
-                            updated: number;
-                            skipped: {
-                                id: string;
-                                reason: string;
-                            }[];
-                        };
-                    };
-                };
-                /** @description Validation error */
-                400: {
-                    headers: {
-                        [name: string]: unknown;
-                    };
-                    content?: never;
-                };
-                /** @description Not signed in */
-                401: {
-                    headers: {
-                        [name: string]: unknown;
-                    };
-                    content?: never;
-                };
-                /** @description Not allowed */
-                403: {
-                    headers: {
-                        [name: string]: unknown;
-                    };
-                    content?: never;
-                };
-            };
-        };
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
     "/api/v1/admin/support/agents": {
         parameters: {
             query?: never;
@@ -11909,184 +12097,6 @@ export interface paths {
                 };
             };
         };
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
-    "/api/v1/admin/support/metrics": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        /** Support desk performance: volume, response and resolution times (p50/p90), SLA, reopen rate, satisfaction, by category and agent, backlog age */
-        get: {
-            parameters: {
-                query?: {
-                    period?: "today" | "last_7" | "last_30" | "last_90" | "month" | "quarter" | "year" | "custom";
-                    from?: string;
-                    to?: string;
-                    compare?: "none" | "previous_period" | "previous_year";
-                    groupBy?: "auto" | "day" | "week" | "month";
-                };
-                header?: never;
-                path?: never;
-                cookie?: never;
-            };
-            requestBody?: never;
-            responses: {
-                /** @description Success */
-                200: {
-                    headers: {
-                        [name: string]: unknown;
-                    };
-                    content: {
-                        "application/json": {
-                            range: {
-                                /** @enum {string} */
-                                period: "today" | "last_7" | "last_30" | "last_90" | "month" | "quarter" | "year" | "custom";
-                                from: string;
-                                to: string;
-                                days: number;
-                                /** @enum {string} */
-                                groupBy: "day" | "week" | "month";
-                                /** @enum {string} */
-                                compare: "none" | "previous_period" | "previous_year";
-                                previousFrom: string | null;
-                                previousTo: string | null;
-                                /** @enum {string} */
-                                tz: "Africa/Lagos";
-                            };
-                            totals: {
-                                opened: {
-                                    current: number | null;
-                                    previous: number | null;
-                                    change: number | null;
-                                    changePct: number | null;
-                                };
-                                resolved: {
-                                    current: number | null;
-                                    previous: number | null;
-                                    change: number | null;
-                                    changePct: number | null;
-                                };
-                                slaBreachedPct: {
-                                    current: number | null;
-                                    previous: number | null;
-                                    change: number | null;
-                                    changePct: number | null;
-                                };
-                                reopenRatePct: {
-                                    current: number | null;
-                                    previous: number | null;
-                                    change: number | null;
-                                    changePct: number | null;
-                                };
-                                csatAverage: {
-                                    current: number | null;
-                                    previous: number | null;
-                                    change: number | null;
-                                    changePct: number | null;
-                                };
-                                csatResponses: {
-                                    current: number | null;
-                                    previous: number | null;
-                                    change: number | null;
-                                    changePct: number | null;
-                                };
-                                contactFormSharePct: {
-                                    current: number | null;
-                                    previous: number | null;
-                                    change: number | null;
-                                    changePct: number | null;
-                                };
-                            };
-                            firstResponseHours: {
-                                n: number;
-                                avg: number | null;
-                                p50: number | null;
-                                p90: number | null;
-                            };
-                            resolutionHours: {
-                                n: number;
-                                avg: number | null;
-                                p50: number | null;
-                                p90: number | null;
-                            };
-                            targets: {
-                                [key: string]: {
-                                    firstResponse: number;
-                                    resolution: number;
-                                };
-                            };
-                            series: {
-                                bucket: string;
-                                opened: number;
-                                resolved: number;
-                            }[];
-                            byCategory: {
-                                key: string;
-                                opened: number;
-                                resolved: number;
-                                breached: number;
-                                medianFirstResponseHours: number | null;
-                                csatAverage: number | null;
-                                label: string;
-                            }[];
-                            byAgent: {
-                                key: string;
-                                opened: number;
-                                resolved: number;
-                                breached: number;
-                                medianFirstResponseHours: number | null;
-                                csatAverage: number | null;
-                                name: string;
-                            }[];
-                            backlog: {
-                                open: number;
-                                waitingOnRequester: number;
-                                urgent: number;
-                                buckets: {
-                                    key: string;
-                                    label: string;
-                                    count: number;
-                                }[];
-                            };
-                            csatDistribution: {
-                                rating: number;
-                                count: number;
-                            }[];
-                        };
-                    };
-                };
-                /** @description Validation error */
-                400: {
-                    headers: {
-                        [name: string]: unknown;
-                    };
-                    content?: never;
-                };
-                /** @description Not signed in */
-                401: {
-                    headers: {
-                        [name: string]: unknown;
-                    };
-                    content?: never;
-                };
-                /** @description Not allowed */
-                403: {
-                    headers: {
-                        [name: string]: unknown;
-                    };
-                    content?: never;
-                };
-            };
-        };
-        put?: never;
-        post?: never;
         delete?: never;
         options?: never;
         head?: never;
@@ -12784,6 +12794,195 @@ export interface paths {
         };
         put?: never;
         post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/facilities": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Search the national health facility registry by name or facility code (hospitals register as one of these) */
+        get: {
+            parameters: {
+                query: {
+                    q: string;
+                    state?: string;
+                    limit?: number;
+                };
+                header?: never;
+                path?: never;
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description Success */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            facilityCode: string;
+                            name: string;
+                            state: string;
+                            lga: string | null;
+                            ownership: string | null;
+                            facilityLevel: string | null;
+                            available: boolean;
+                        }[];
+                    };
+                };
+                /** @description Validation error */
+                400: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content?: never;
+                };
+            };
+        };
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/admin/facility-registry": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** How many registry facilities are loaded, how many have SmartDoc accounts, and when it was last imported */
+        get: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path?: never;
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description Success */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            total: number;
+                            claimed: number;
+                            lastImportAt: string | null;
+                            byState: {
+                                state: string;
+                                facilities: number;
+                            }[];
+                        };
+                    };
+                };
+                /** @description Validation error */
+                400: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content?: never;
+                };
+                /** @description Not signed in */
+                401: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content?: never;
+                };
+                /** @description Not allowed */
+                403: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content?: never;
+                };
+            };
+        };
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/admin/facility-registry/import": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Import or refresh the registry from an HFR export (CSV or Excel). Facilities are matched by facility code; existing ones are updated. */
+        post: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path?: never;
+                cookie?: never;
+            };
+            requestBody?: {
+                content: {
+                    "multipart/form-data": Record<string, never>;
+                };
+            };
+            responses: {
+                /** @description Success */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            created: number;
+                            updated: number;
+                            skippedCount: number;
+                            skipped: {
+                                row: number;
+                                reason: string;
+                            }[];
+                        };
+                    };
+                };
+                /** @description Validation error */
+                400: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content?: never;
+                };
+                /** @description Not signed in */
+                401: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content?: never;
+                };
+                /** @description Not allowed */
+                403: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content?: never;
+                };
+            };
+        };
         delete?: never;
         options?: never;
         head?: never;

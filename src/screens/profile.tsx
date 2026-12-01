@@ -57,8 +57,12 @@ function Account() {
   const save = useUpdateMe({ onSuccess: async () => { await reloadUser(); Alert.alert('', 'Saved'); }, onError: errAlert });
   return (
     <>
-      <T weight="bold" style={{ marginBottom: 4 }}>{t('common.language')}</T>
-      <LanguageRow />
+      {me.role === 'PATIENT' && (
+        <>
+          <T weight="bold" style={{ marginBottom: 4 }}>{t('common.language')}</T>
+          <LanguageRow />
+        </>
+      )}
       <Field label={t('common.firstName')} value={f.firstName} onChangeText={(v) => setF({ ...f, firstName: v })} />
       <Field label={t('common.lastName')} value={f.lastName} onChangeText={(v) => setF({ ...f, lastName: v })} />
       <Field label={t('common.phone')} value={f.phone} onChangeText={(v) => setF({ ...f, phone: v })} keyboardType="phone-pad" hint="e.g. +2348012345678" />

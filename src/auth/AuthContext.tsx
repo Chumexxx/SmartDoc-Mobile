@@ -28,7 +28,8 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     await saveSession(s);
     setUser(s.user);
     setMfa(s.mfaSetupRequired);
-    void i18n.changeLanguage(s.user.preferredLanguage);
+    // Translations are for patients; everyone else uses English (the AI conversation keeps the patient's language).
+    void i18n.changeLanguage(s.user.role === 'PATIENT' ? s.user.preferredLanguage : 'en');
     if (!s.mfaSetupRequired) void registerForPush();
   }, []);
 
