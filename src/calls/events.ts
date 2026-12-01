@@ -1,4 +1,4 @@
-import type { CallCredentials } from '../api/client';
+import type { CallCredentials } from '../types/api';
 
 type L = (c: CallCredentials) => void;
 const ls = new Set<L>();

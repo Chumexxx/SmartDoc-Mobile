@@ -11,7 +11,7 @@ import { AuthProvider, useAuth } from '../src/auth/AuthContext';
 import { RealtimeProvider } from '../src/realtime';
 import { CallLayer } from '../src/calls/CallLayer';
 import { setupCalls } from '../src/calls/setup';
-import { ApiError } from '../src/api/client';
+import { ApiError } from '../src/api/errors';
 
 setupCalls();
 void SplashScreen.preventAutoHideAsync();
@@ -21,6 +21,8 @@ const queryClient = new QueryClient({
 });
 
 const PUBLIC = new Set(['welcome', 'login', 'register-patient', 'register-hospital', 'verify-email', 'forgot', 'reset', 'invite']);
+/** Open to everyone, signed in or not. */
+const ANYONE = new Set(['help', 'contact', 'invite']);
 
 /** Redirects between public screens and the app based on the session. The API enforces access regardless. */
 function Gate() {
@@ -31,20 +33,25 @@ function Gate() {
     void SplashScreen.hideAsync();
     const first: string = segments[0] ?? '';
     const isPublic = PUBLIC.has(first) || first === '';
+    if (ANYONE.has(first)) return;
     if (!user && !isPublic) router.replace('/welcome');
     else if (!user && first === '') router.replace('/welcome');
+    // Two-step setup is forced only where policy requires it; otherwise it's an optional screen.
     else if (user && mfaSetupRequired && first !== 'mfa-setup') router.replace('/mfa-setup');
-    else if (user && !mfaSetupRequired && (isPublic || first === 'mfa-setup') && first !== 'invite') router.replace('/home');
+    else if (user && !mfaSetupRequired && isPublic) router.replace('/home');
   }, [user, ready, mfaSetupRequired, segments]);
 
-  // Tapping a notification about a consultation opens it.
+  // Tapping a notification about a consultation or a support request opens it.
+  const staff = user?.role === 'ADMIN' || user?.role === 'SUPER_ADMIN';
   useEffect(() => {
     const sub = Notifications.addNotificationResponseReceivedListener((r) => {
-      const d = r.notification.request.content.data as { encounterId?: string; type?: string };
+      const d = r.notification.request.content.data as { encounterId?: string; ticketId?: string; type?: string };
       if (d.encounterId && d.type !== 'call.incoming') router.push(`/consultation/${d.encounterId}`);
+      // Support: requesters open their request; SmartDoc staff open it in the desk.
+      else if (d.ticketId) router.push(staff ? `/desk/${d.ticketId}` : `/support/${d.ticketId}`);
     });
     return () => sub.remove();
-  }, []);
+  }, [staff]);
 
   return (
     <>

@@ -1,8 +1,8 @@
 import type { ReactNode } from 'react';
-import { ActivityIndicator, Pressable, ScrollView, StyleSheet, Text, TextInput, View, type TextInputProps, type ViewStyle, type StyleProp } from 'react-native';
+import { ActivityIndicator, Pressable, ScrollView, StyleSheet, Text, TextInput, View, type TextInputProps, type ViewStyle, type StyleProp, type TextStyle } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { useTranslation } from 'react-i18next';
-import type { TriageLevel } from '../api/client';
+import type { TriageLevel } from '../types/api';
 
 /** Same design tokens as the web app (Neue Montreal, black/white, #fbfbfb surfaces). */
 export const colors = {
@@ -11,8 +11,8 @@ export const colors = {
 };
 export const font = { regular: 'NeueMontreal-Regular', medium: 'NeueMontreal-Medium', bold: 'NeueMontreal-Bold' };
 
-export function T({ children, style, weight = 'regular', size = 15, color = colors.ink, numberOfLines }: { children: ReactNode; style?: object; weight?: keyof typeof font; size?: number; color?: string; numberOfLines?: number }) {
-  return <Text numberOfLines={numberOfLines} style={[{ fontFamily: font[weight], fontSize: size, color, lineHeight: size * 1.4 }, style]}>{children}</Text>;
+export function T({ children, style, weight = 'regular', size = 15, color = colors.ink, numberOfLines, onPress, selectable }: { children: ReactNode; style?: StyleProp<TextStyle>; weight?: keyof typeof font; size?: number; color?: string; numberOfLines?: number; onPress?: () => void; selectable?: boolean }) {
+  return <Text numberOfLines={numberOfLines} onPress={onPress} selectable={selectable} suppressHighlighting style={[{ fontFamily: font[weight], fontSize: size, color, lineHeight: size * 1.4 }, style]}>{children}</Text>;
 }
 
 export function Screen({ children, scroll = true, padded = true, edges }: { children: ReactNode; scroll?: boolean; padded?: boolean; edges?: ('top' | 'bottom')[] }) {

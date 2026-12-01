@@ -1,15 +1,18 @@
 import { useEffect, useState } from 'react';
-import { Image, Linking, Modal, Pressable, Switch, View } from 'react-native';
+import { Alert, Image, Modal, Pressable, Switch, View } from 'react-native';
 import { router, useLocalSearchParams } from 'expo-router';
 import { useTranslation } from 'react-i18next';
-import QRCode from 'react-native-qrcode-svg';
-import { api, ApiError, firstFieldError, unwrap, type SessionPayload } from '../api/client';
+import { useQuery } from '@tanstack/react-query';
+import { type SessionPayload } from '../api/http';
+import { ApiError, errorMessage } from '../api/errors';
 import { useAuth } from '../auth/AuthContext';
+import { authService, mfaService } from '../services/auth.service';
+import { keys } from '../hooks/keys';
+import { AuthenticatorEnrol, RecoveryCodes } from '../components/security';
 import { Button, ErrorText, Field, H1, Loader, Screen, Sub, T, colors } from '../ui';
 import i18n, { LANGUAGES } from '../i18n';
 
 const lang = () => (['en', 'pcm', 'yo', 'ha', 'ig'].includes(i18n.language) ? i18n.language : 'en') as 'en';
-const errMsg = (e: unknown) => firstFieldError(e) ?? (e instanceof Error ? e.message : 'Something went wrong');
 
 export function LanguageRow() {
   const { i18n: i } = useTranslation();
@@ -41,6 +44,7 @@ export function Welcome() {
       <Pressable onPress={() => router.push('/login')} style={{ padding: 16 }}>
         <T style={{ textAlign: 'center' }} color={colors.muted}>{t('landing.haveAccount')} <T weight="bold">{t('landing.loginInstead')}</T></T>
       </Pressable>
+      <Pressable onPress={() => router.push('/help')} style={{ paddingBottom: 12 }}><T size={13} style={{ textAlign: 'center', textDecorationLine: 'underline' }}>Help centre</T></Pressable>
       <T size={12} color={colors.muted} style={{ textAlign: 'center' }}>{t('common.emergencyLine')}</T>
       <Modal visible={sheet} transparent animationType="slide" onRequestClose={() => setSheet(false)}>
         <Pressable style={{ flex: 1, backgroundColor: 'rgba(0,0,0,0.2)' }} onPress={() => setSheet(false)} />
@@ -54,6 +58,7 @@ export function Welcome() {
               <T weight="bold" size={18}>{c.title}</T><T color={colors.muted} size={14}>{c.desc}</T>
             </Pressable>
           ))}
+          <T size={12} color={colors.muted} style={{ marginTop: 8 }}>Doctors join SmartDoc by invitation from their hospital.</T>
         </View>
       </Modal>
     </Screen>
@@ -63,33 +68,41 @@ export function Welcome() {
 export function Login() {
   const { t } = useTranslation();
   const { applySession } = useAuth();
+  const params = useLocalSearchParams<{ next?: string }>();
   const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
   const [mfaToken, setMfaToken] = useState<string | null>(null);
+  const [useRecovery, setUseRecovery] = useState(false);
   const [code, setCode] = useState('');
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
 
-  const finish = async (s: SessionPayload) => {
+  const finish = async (s: SessionPayload, recoveryCodesLeft?: number | null) => {
     await applySession(s);
-    router.replace(s.mfaSetupRequired ? '/mfa-setup' : '/home');
+    if (recoveryCodesLeft !== undefined && recoveryCodesLeft !== null && recoveryCodesLeft <= 2) {
+      Alert.alert('Recovery codes running low', `You have ${recoveryCodesLeft} left. Create new ones in Profile → Security.`);
+    }
+    router.replace(s.mfaSetupRequired ? '/mfa-setup' : ((params.next as '/home' | undefined) ?? '/home'));
   };
 
   const submit = async () => {
     setBusy(true);
     setError(null);
     try {
-      if (mfaToken) return await finish(unwrap(await api.POST('/api/v1/auth/login/mfa', { body: { mfaToken, code } })) as SessionPayload);
-      const r = unwrap(await api.POST('/api/v1/auth/login', { body: { email, password } }));
+      if (mfaToken) {
+        const r = await authService.loginMfa(mfaToken, useRecovery ? { recoveryCode: code.trim() } : { code });
+        return await finish(r as unknown as SessionPayload, r.recoveryCodesLeft);
+      }
+      const r = await authService.login(email, password);
       if (r.mfaRequired) setMfaToken(r.mfaToken);
       else await finish(r as unknown as SessionPayload);
     } catch (e) {
       if (e instanceof ApiError && (e.details as { code?: string } | undefined)?.code === 'EMAIL_NOT_VERIFIED') {
-        await api.POST('/api/v1/auth/verify-email/resend', { body: { email } });
+        await authService.resendVerification(email).catch(() => undefined);
         router.push({ pathname: '/verify-email', params: { email } });
         return;
       }
-      setError(errMsg(e));
+      setError(errorMessage(e));
     } finally {
       setBusy(false);
     }
@@ -98,10 +111,18 @@ export function Login() {
   return (
     <Screen>
       <H1>{mfaToken ? t('auth.mfaTitle') : t('auth.loginTitle')}</H1>
-      <Sub>{mfaToken ? t('auth.mfaSubtitle') : t('auth.loginSubtitle')}</Sub>
+      <Sub>{mfaToken ? (useRecovery ? 'Enter one of the recovery codes you saved. Each works once.' : t('auth.mfaSubtitle')) : t('auth.loginSubtitle')}</Sub>
       {error && <ErrorText error={new Error(error)} />}
       {mfaToken ? (
-        <Field label={t('auth.code')} value={code} onChangeText={(v) => setCode(v.replace(/\D/g, ''))} keyboardType="number-pad" maxLength={6} autoFocus textContentType="oneTimeCode" />
+        <>
+          {useRecovery
+            ? <Field label="Recovery code" value={code} onChangeText={(v) => setCode(v.toUpperCase())} autoCapitalize="characters" placeholder="XXXXX-XXXXX" maxLength={11} autoFocus />
+            : <Field label={t('auth.code')} value={code} onChangeText={(v) => setCode(v.replace(/\D/g, ''))} keyboardType="number-pad" maxLength={6} autoFocus textContentType="oneTimeCode" />}
+          <Pressable onPress={() => { setUseRecovery(!useRecovery); setCode(''); setError(null); }} style={{ marginBottom: 12 }}>
+            <T size={14} style={{ textDecorationLine: 'underline' }}>{useRecovery ? 'Use my authenticator app' : "Can't use your authenticator? Use a recovery code"}</T>
+          </Pressable>
+          <Pressable onPress={() => { setMfaToken(null); setCode(''); setUseRecovery(false); }}><T size={13} color={colors.muted}>Use a different account</T></Pressable>
+        </>
       ) : (
         <>
           <Field label={t('common.email')} value={email} onChangeText={setEmail} autoCapitalize="none" keyboardType="email-address" autoComplete="email" textContentType="emailAddress" />
@@ -111,6 +132,7 @@ export function Login() {
       )}
       <View style={{ flex: 1 }} />
       <Button title={mfaToken ? t('auth.verify') : t('auth.login')} loading={busy} onPress={() => void submit()} />
+      {!mfaToken && <Pressable onPress={() => router.push('/help')} style={{ padding: 14 }}><T size={13} style={{ textAlign: 'center' }} color={colors.muted}>Need help signing in? <T size={13} weight="medium">Help centre</T></T></Pressable>}
     </Screen>
   );
 }
@@ -140,9 +162,9 @@ export function RegisterPatient() {
         setBusy(true);
         setError(null);
         try {
-          unwrap(await api.POST('/api/v1/auth/register/patient', { body: { ...f, phone: f.phone || undefined, preferredLanguage: lang(), acceptDataProcessing: true } }));
+          await authService.registerPatient({ ...f, phone: f.phone || undefined, preferredLanguage: lang(), acceptDataProcessing: true });
           router.replace({ pathname: '/verify-email', params: { email: f.email } });
-        } catch (e) { setError(errMsg(e)); } finally { setBusy(false); }
+        } catch (e) { setError(errorMessage(e)); } finally { setBusy(false); }
       }} />
     </Screen>
   );
@@ -159,7 +181,7 @@ export function RegisterHospital() {
   return (
     <Screen>
       <H1>{step === 1 ? 'Register your hospital' : 'Administrator account'}</H1>
-      <Sub>Step {step} of 2 · Hospitals are reviewed before receiving patients.</Sub>
+      <Sub>Step {step} of 2 · Hospitals are reviewed before receiving patients. You then invite your doctors.</Sub>
       {error && <ErrorText error={new Error(error)} />}
       {step === 1 ? (
         <>
@@ -186,15 +208,13 @@ export function RegisterHospital() {
               setBusy(true);
               setError(null);
               try {
-                unwrap(await api.POST('/api/v1/auth/register/hospital', {
-                  body: {
-                    hospital: { name: h.name, registrationNumber: h.registrationNumber, email: h.email, phone: h.phone || undefined, state: h.state || undefined, address: h.address || undefined, specialties: h.specialties.split(',').map((x) => x.trim()).filter(Boolean), emergencyServices: emergency },
-                    admin: a,
-                    acceptTerms: true,
-                  },
-                }));
+                await authService.registerHospital({
+                  hospital: { name: h.name, registrationNumber: h.registrationNumber, email: h.email, phone: h.phone || undefined, state: h.state || undefined, address: h.address || undefined, specialties: h.specialties.split(',').map((x) => x.trim()).filter(Boolean), emergencyServices: emergency },
+                  admin: a,
+                  acceptTerms: true,
+                });
                 router.replace({ pathname: '/verify-email', params: { email: a.email } });
-              } catch (e) { setError(errMsg(e)); } finally { setBusy(false); }
+              } catch (e) { setError(errorMessage(e)); } finally { setBusy(false); }
             }} />
           </View>
         </>
@@ -219,12 +239,12 @@ export function VerifyEmail() {
       {note && <T size={13} color={colors.muted} style={{ marginBottom: 10 }}>{note}</T>}
       {!params.email && <Field label={t('common.email')} value={email} onChangeText={setEmail} autoCapitalize="none" keyboardType="email-address" />}
       <Field label={t('auth.code')} value={code} onChangeText={(v) => setCode(v.replace(/\D/g, ''))} keyboardType="number-pad" maxLength={6} textContentType="oneTimeCode" />
-      <Pressable onPress={async () => { await api.POST('/api/v1/auth/verify-email/resend', { body: { email } }); setNote(t('auth.resent')); }}><T style={{ textDecorationLine: 'underline', marginBottom: 20 }}>{t('auth.resend')}</T></Pressable>
+      <Pressable onPress={async () => { await authService.resendVerification(email).catch(() => undefined); setNote(t('auth.resent')); }}><T style={{ textDecorationLine: 'underline', marginBottom: 20 }}>{t('auth.resend')}</T></Pressable>
       <View style={{ flex: 1 }} />
       <Button title={t('auth.verify')} loading={busy} onPress={async () => {
         setBusy(true);
         setError(null);
-        try { unwrap(await api.POST('/api/v1/auth/verify-email', { body: { email, code } })); router.replace('/login'); } catch (e) { setError(errMsg(e)); } finally { setBusy(false); }
+        try { await authService.verifyEmail(email, code); router.replace('/login'); } catch (e) { setError(errorMessage(e)); } finally { setBusy(false); }
       }} />
     </Screen>
   );
@@ -233,11 +253,12 @@ export function VerifyEmail() {
 export function Forgot() {
   const { t } = useTranslation();
   const [email, setEmail] = useState('');
+  const [busy, setBusy] = useState(false);
   return (
     <Screen>
       <H1>{t('auth.forgotTitle')}</H1><Sub>{t('auth.forgotSubtitle')}</Sub>
       <Field label={t('common.email')} value={email} onChangeText={setEmail} autoCapitalize="none" keyboardType="email-address" />
-      <Button title={t('auth.sendCode')} onPress={async () => { await api.POST('/api/v1/auth/password/forgot', { body: { email } }); router.push({ pathname: '/reset', params: { email } }); }} />
+      <Button title={t('auth.sendCode')} loading={busy} onPress={async () => { setBusy(true); await authService.forgotPassword(email).catch(() => undefined); setBusy(false); router.push({ pathname: '/reset', params: { email } }); }} />
     </Screen>
   );
 }
@@ -257,30 +278,57 @@ export function Reset() {
       <Field label={t('auth.newPassword')} value={f.newPassword} onChangeText={(v) => setF({ ...f, newPassword: v })} secureTextEntry hint={t('auth.passwordHint')} />
       <Button title={t('common.save')} loading={busy} onPress={async () => {
         setBusy(true);
-        try { unwrap(await api.POST('/api/v1/auth/password/reset', { body: f })); router.replace('/login'); } catch (e) { setError(errMsg(e)); } finally { setBusy(false); }
+        try { await authService.resetPassword(f); router.replace('/login'); } catch (e) { setError(errorMessage(e)); } finally { setBusy(false); }
       }} />
     </Screen>
   );
 }
 
+/** Hospital invitations. New people create an account; doctors already on SmartDoc sign in and join with the same account. */
 export function AcceptInvite() {
   const { token = '' } = useLocalSearchParams<{ token: string }>();
-  const [info, setInfo] = useState<{ email: string; role: string; hospitalName: string } | null>(null);
-  const [missing, setMissing] = useState(false);
+  const { user, reloadUser } = useAuth();
+  const invite = useQuery({ queryKey: keys.invite(token), queryFn: () => authService.invite(token), retry: false });
   const [f, setF] = useState({ password: '', phone: '', mdcnLicenseNumber: '', specialty: '' });
   const [terms, setTerms] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
-  useEffect(() => {
-    void api.GET('/api/v1/auth/invites/{token}', { params: { path: { token } } }).then((r) => (r.data ? setInfo(r.data) : setMissing(true)));
-  }, [token]);
-  if (missing) return <Screen><H1>Invitation not found</H1><Sub>This link has expired or was already used. Ask your hospital administrator for a new one.</Sub></Screen>;
-  if (!info) return <Loader />;
+  if (invite.isLoading) return <Loader />;
+  if (invite.isError || !invite.data) return <Screen><H1>Invitation not found</H1><Sub>This link has expired or was already used. Ask the hospital for a new one.</Sub></Screen>;
+  const info = invite.data;
   const doctor = info.role === 'DOCTOR';
+  const as = doctor ? 'a doctor' : 'a hospital administrator';
+
+  if (info.accountExists) {
+    const me = user?.email.toLowerCase() === info.email.toLowerCase();
+    return (
+      <Screen>
+        <H1>Join {info.hospitalName}</H1>
+        <Sub>{info.hospitalName} invited {info.email} to join as {as}. You already have a SmartDoc account, so you keep it and add this hospital.</Sub>
+        {error && <ErrorText error={new Error(error)} />}
+        {me ? (
+          <>
+            <T size={14} style={{ marginBottom: 4 }}>• You keep your other hospitals and your licence check.</T>
+            <T size={14} style={{ marginBottom: 20 }}>• {info.hospitalName} can end your access at any time, and you can leave it from your profile.</T>
+            <Button title={`Join ${info.hospitalName}`} loading={busy} onPress={async () => {
+              setBusy(true);
+              try { const r = await authService.joinInvite(token); await reloadUser(); Alert.alert('', `You joined ${r.hospitalName}.`); router.replace('/home'); } catch (e) { setError(errorMessage(e)); } finally { setBusy(false); }
+            }} />
+          </>
+        ) : (
+          <>
+            <T size={14} style={{ marginBottom: 20 }}>{user ? `You're signed in as ${user.email}. Sign out, then sign in as ${info.email} to accept.` : `Sign in as ${info.email} to accept.`}</T>
+            {!user && <Button title="Sign in to accept" onPress={() => router.push({ pathname: '/login', params: { next: `/invite/${token}` } })} />}
+          </>
+        )}
+      </Screen>
+    );
+  }
+
   return (
     <Screen>
       <H1>Join {info.hospitalName}</H1>
-      <Sub>Setting up {info.email}.</Sub>
+      <Sub>Setting up {info.email} as {as}.</Sub>
       {error && <ErrorText error={new Error(error)} />}
       {doctor && <Field label="MDCN licence number" value={f.mdcnLicenseNumber} onChangeText={(v) => setF({ ...f, mdcnLicenseNumber: v })} hint="Checked by your hospital before you can see patients." />}
       {doctor && <Field label="Specialty (optional)" value={f.specialty} onChangeText={(v) => setF({ ...f, specialty: v })} />}
@@ -290,38 +338,55 @@ export function AcceptInvite() {
       <Button title="Create account" loading={busy} disabled={!terms} onPress={async () => {
         setBusy(true);
         try {
-          unwrap(await api.POST('/api/v1/auth/invites/{token}/accept', { params: { path: { token } }, body: { password: f.password, phone: f.phone || undefined, mdcnLicenseNumber: doctor ? f.mdcnLicenseNumber : undefined, specialty: f.specialty || undefined, acceptTerms: true } }));
+          await authService.acceptInvite(token, { password: f.password, phone: f.phone || undefined, mdcnLicenseNumber: doctor ? f.mdcnLicenseNumber : undefined, specialty: f.specialty || undefined, acceptTerms: true });
+          Alert.alert('', 'Account created. Sign in to continue — we recommend turning on two-step verification.');
           router.replace('/login');
-        } catch (e) { setError(errMsg(e)); } finally { setBusy(false); }
+        } catch (e) { setError(errorMessage(e)); } finally { setBusy(false); }
       }} />
     </Screen>
   );
 }
 
+/** Two-step verification: recommended for everyone; required only where the organisation's policy says so. */
 export function MfaSetup() {
-  const { applySession, signOut } = useAuth();
+  const { applySession, signOut, mfaSetupRequired } = useAuth();
   const [setup, setSetup] = useState<{ otpauthUrl: string; secret: string } | null>(null);
+  const [codes, setCodes] = useState<string[] | null>(null);
   const [code, setCode] = useState('');
   const [error, setError] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
-  useEffect(() => { void api.POST('/api/v1/auth/mfa/setup').then((r) => (r.data ? setSetup(r.data) : setError('Could not start setup'))); }, []);
+  useEffect(() => { mfaService.setup().then(setSetup, (e: unknown) => setError(errorMessage(e))); }, []);
+
+  if (codes) {
+    return (
+      <Screen>
+        <H1>Save your recovery codes</H1>
+        <Sub>Two-step verification is on.</Sub>
+        <RecoveryCodes codes={codes} onDone={() => router.replace('/home')} doneLabel="Continue to SmartDoc" />
+      </Screen>
+    );
+  }
   return (
     <Screen>
-      <H1>Protect your account</H1>
-      <Sub>Two-step verification is required for anyone who can see patient records.</Sub>
+      <H1>Turn on two-step verification</H1>
+      <Sub>{mfaSetupRequired ? 'Your organisation requires two-step verification for your role.' : 'Recommended: even if someone learns your password, they can’t sign in without your phone.'}</Sub>
       {error && <ErrorText error={new Error(error)} />}
       {!setup ? <Loader /> : (
         <>
-          <T size={14} style={{ marginBottom: 12 }}>1. Install an authenticator app.  2. Add this account (tap the button, or scan on another device).  3. Enter the 6-digit code.</T>
-          <View style={{ alignItems: 'center', padding: 16, backgroundColor: colors.surface, borderRadius: 12, marginBottom: 12 }}><QRCode value={setup.otpauthUrl} size={160} /></View>
-          <Button title="Open in authenticator app" variant="secondary" onPress={() => void Linking.openURL(setup.otpauthUrl)} style={{ marginBottom: 12 }} />
-          <T size={12} color={colors.muted} style={{ textAlign: 'center', marginBottom: 16 }} >{setup.secret}</T>
-          <Field label="6-digit code" value={code} onChangeText={(v) => setCode(v.replace(/\D/g, ''))} keyboardType="number-pad" maxLength={6} />
-          <Button title="Turn on" loading={busy} onPress={async () => {
+          <AuthenticatorEnrol otpauthUrl={setup.otpauthUrl} secret={setup.secret} />
+          <Field label="6-digit code from the app" value={code} onChangeText={(v) => setCode(v.replace(/\D/g, ''))} keyboardType="number-pad" maxLength={6} textContentType="oneTimeCode" />
+          <Button title="Turn on" loading={busy} disabled={code.length !== 6} onPress={async () => {
             setBusy(true);
-            try { await applySession(unwrap(await api.POST('/api/v1/auth/mfa/enable', { body: { code } })) as SessionPayload); router.replace('/home'); } catch (e) { setError(errMsg(e)); } finally { setBusy(false); }
+            setError(null);
+            try {
+              const r = await mfaService.enable(code);
+              await applySession(r as unknown as SessionPayload);
+              setCodes(r.recoveryCodes);
+            } catch (e) { setError(errorMessage(e)); } finally { setBusy(false); }
           }} />
-          <Button title="Sign out" variant="ghost" onPress={() => void signOut().then(() => router.replace('/'))} style={{ marginTop: 8 }} />
+          {mfaSetupRequired
+            ? <Button title="Sign out" variant="ghost" onPress={() => void signOut().then(() => router.replace('/'))} style={{ marginTop: 8 }} />
+            : <Button title="Not now" variant="ghost" onPress={() => (router.canGoBack() ? router.back() : router.replace('/home'))} style={{ marginTop: 8 }} />}
         </>
       )}
     </Screen>

@@ -9,7 +9,7 @@ export const en = {
   landing: {
     haveAccount: 'Have an account?', loginInstead: 'Log in instead', createAccount: 'Create an account',
     patient: 'Patient', patientDesc: 'Get care fast. Talk to SmartDoc’s AI any time and reach a doctor when you need one.',
-    hospital: 'Hospital', hospitalDesc: 'Manage your doctors and staff, and monitor your patients.',
+    hospital: 'Hospital', hospitalDesc: 'Invite and manage your doctors, and monitor your patients.',
   },
   auth: {
     loginTitle: 'Welcome back', loginSubtitle: 'Sign in to continue', login: 'Log in', loggingIn: 'Signing in…', forgot: 'Forgot password?',

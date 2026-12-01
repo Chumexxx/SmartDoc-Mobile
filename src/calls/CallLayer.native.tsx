@@ -5,7 +5,8 @@ import { useTranslation } from 'react-i18next';
 import { AudioSession, LiveKitRoom, VideoTrack, isTrackReference, useTracks, useLocalParticipant } from '@livekit/react-native';
 import { Track } from 'livekit-client';
 import * as Notifications from 'expo-notifications';
-import { api, unwrap, type CallCredentials } from '../api/client';
+import type { CallCredentials } from '../types/api';
+import { clinicalService } from '../services/care.service';
 import { useRealtime } from '../realtime';
 import { T, colors } from '../ui';
 import { callEvents } from './events';
@@ -65,11 +66,11 @@ export function CallLayer() {
 
   const answer = async () => {
     if (!ringing) return;
-    try { setActive(unwrap(await api.POST('/api/v1/clinical/calls/{id}/join', { params: { path: { id: ringing.callId } } }))); } catch { /* call ended */ }
+    try { setActive(await clinicalService.joinCall(ringing.callId)); } catch { /* call ended */ }
     setRinging(null);
   };
   const end = async (callId: string) => {
-    await api.POST('/api/v1/clinical/calls/{id}/end', { params: { path: { id: callId } } }).catch(() => undefined);
+    await clinicalService.endCall(callId).catch(() => undefined);
     setRinging(null);
     setActive(null);
   };

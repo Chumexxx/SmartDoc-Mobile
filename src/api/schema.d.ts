@@ -307,11 +307,12 @@ export interface paths {
                                 preferredLanguage: "en" | "pcm" | "yo" | "ha" | "ig";
                                 emailVerified: boolean;
                                 mfaEnabled: boolean;
+                                mfaRecommended: boolean;
                                 memberships: {
                                     hospitalId: string;
                                     hospitalName: string;
                                     /** @enum {string} */
-                                    role: "ADMIN" | "STAFF" | "DOCTOR";
+                                    role: "ADMIN" | "DOCTOR";
                                     hospitalVerified: boolean;
                                 }[];
                                 doctor: {
@@ -355,7 +356,7 @@ export interface paths {
         };
         get?: never;
         put?: never;
-        /** Complete sign-in with an authenticator-app code */
+        /** Complete sign-in with an authenticator code or a one-time recovery code */
         post: {
             parameters: {
                 query?: never;
@@ -367,7 +368,9 @@ export interface paths {
                 content: {
                     "application/json": {
                         mfaToken: string;
-                        code: string;
+                    } & {
+                        code?: string;
+                        recoveryCode?: string;
                     };
                 };
             };
@@ -397,11 +400,12 @@ export interface paths {
                                 preferredLanguage: "en" | "pcm" | "yo" | "ha" | "ig";
                                 emailVerified: boolean;
                                 mfaEnabled: boolean;
+                                mfaRecommended: boolean;
                                 memberships: {
                                     hospitalId: string;
                                     hospitalName: string;
                                     /** @enum {string} */
-                                    role: "ADMIN" | "STAFF" | "DOCTOR";
+                                    role: "ADMIN" | "DOCTOR";
                                     hospitalVerified: boolean;
                                 }[];
                                 doctor: {
@@ -412,6 +416,7 @@ export interface paths {
                                     onDuty: boolean;
                                 } | null;
                             };
+                            recoveryCodesLeft: number | null;
                         };
                     };
                 };
@@ -424,6 +429,69 @@ export interface paths {
                 };
             };
         };
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/auth/mfa": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Your two-step verification status */
+        get: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path?: never;
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description Success */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            enabled: boolean;
+                            enabledAt: string | null;
+                            required: boolean;
+                            recommended: boolean;
+                            recoveryCodesLeft: number;
+                        };
+                    };
+                };
+                /** @description Validation error */
+                400: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content?: never;
+                };
+                /** @description Not signed in */
+                401: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content?: never;
+                };
+                /** @description Not allowed */
+                403: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content?: never;
+                };
+            };
+        };
+        put?: never;
+        post?: never;
         delete?: never;
         options?: never;
         head?: never;
@@ -499,7 +567,7 @@ export interface paths {
         };
         get?: never;
         put?: never;
-        /** Confirm authenticator setup with a code; returns a fully-privileged session */
+        /** Confirm authenticator setup with a code; returns a verified session and 10 one-time recovery codes (shown once) */
         post: {
             parameters: {
                 query?: never;
@@ -540,11 +608,12 @@ export interface paths {
                                 preferredLanguage: "en" | "pcm" | "yo" | "ha" | "ig";
                                 emailVerified: boolean;
                                 mfaEnabled: boolean;
+                                mfaRecommended: boolean;
                                 memberships: {
                                     hospitalId: string;
                                     hospitalName: string;
                                     /** @enum {string} */
-                                    role: "ADMIN" | "STAFF" | "DOCTOR";
+                                    role: "ADMIN" | "DOCTOR";
                                     hospitalVerified: boolean;
                                 }[];
                                 doctor: {
@@ -555,6 +624,276 @@ export interface paths {
                                     onDuty: boolean;
                                 } | null;
                             };
+                            recoveryCodes: string[];
+                        };
+                    };
+                };
+                /** @description Validation error */
+                400: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content?: never;
+                };
+                /** @description Not signed in */
+                401: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content?: never;
+                };
+                /** @description Not allowed */
+                403: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content?: never;
+                };
+            };
+        };
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/auth/mfa/recovery-codes": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Create a new set of recovery codes (the old ones stop working). Needs your password and a code. */
+        post: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path?: never;
+                cookie?: never;
+            };
+            requestBody?: {
+                content: {
+                    "application/json": {
+                        password: string;
+                        code?: string;
+                        recoveryCode?: string;
+                    };
+                };
+            };
+            responses: {
+                /** @description Success */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            recoveryCodes: string[];
+                        };
+                    };
+                };
+                /** @description Validation error */
+                400: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content?: never;
+                };
+                /** @description Not signed in */
+                401: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content?: never;
+                };
+                /** @description Not allowed */
+                403: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content?: never;
+                };
+            };
+        };
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/auth/mfa/change/start": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Move two-step verification to a new authenticator: confirm with your password and a current (or recovery) code, then scan the new QR code */
+        post: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path?: never;
+                cookie?: never;
+            };
+            requestBody?: {
+                content: {
+                    "application/json": {
+                        password: string;
+                        code?: string;
+                        recoveryCode?: string;
+                    };
+                };
+            };
+            responses: {
+                /** @description Success */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            otpauthUrl: string;
+                            secret: string;
+                        };
+                    };
+                };
+                /** @description Validation error */
+                400: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content?: never;
+                };
+                /** @description Not signed in */
+                401: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content?: never;
+                };
+                /** @description Not allowed */
+                403: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content?: never;
+                };
+            };
+        };
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/auth/mfa/change/confirm": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Finish moving to the new authenticator with a code from it; the old authenticator stops working */
+        post: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path?: never;
+                cookie?: never;
+            };
+            requestBody?: {
+                content: {
+                    "application/json": {
+                        code: string;
+                    };
+                };
+            };
+            responses: {
+                /** @description Success */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            /** @enum {boolean} */
+                            ok: true;
+                        };
+                    };
+                };
+                /** @description Validation error */
+                400: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content?: never;
+                };
+                /** @description Not signed in */
+                401: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content?: never;
+                };
+                /** @description Not allowed */
+                403: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content?: never;
+                };
+            };
+        };
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/auth/mfa/disable": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Turn off two-step verification (needs your password and a code). Not allowed where your role requires it. */
+        post: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path?: never;
+                cookie?: never;
+            };
+            requestBody?: {
+                content: {
+                    "application/json": {
+                        password: string;
+                        code?: string;
+                        recoveryCode?: string;
+                    };
+                };
+            };
+            responses: {
+                /** @description Success */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            /** @enum {boolean} */
+                            ok: true;
                         };
                     };
                 };
@@ -637,11 +976,12 @@ export interface paths {
                                 preferredLanguage: "en" | "pcm" | "yo" | "ha" | "ig";
                                 emailVerified: boolean;
                                 mfaEnabled: boolean;
+                                mfaRecommended: boolean;
                                 memberships: {
                                     hospitalId: string;
                                     hospitalName: string;
                                     /** @enum {string} */
-                                    role: "ADMIN" | "STAFF" | "DOCTOR";
+                                    role: "ADMIN" | "DOCTOR";
                                     hospitalVerified: boolean;
                                 }[];
                                 doctor: {
@@ -995,8 +1335,9 @@ export interface paths {
                             firstName: string;
                             lastName: string;
                             /** @enum {string} */
-                            role: "ADMIN" | "STAFF" | "DOCTOR";
+                            role: "ADMIN" | "DOCTOR";
                             hospitalName: string;
+                            accountExists: boolean;
                         };
                     };
                 };
@@ -1076,6 +1417,70 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/auth/invites/{token}/join": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Join a hospital with the account you are signed in to (e.g. a doctor moving to, or adding, another hospital) */
+        post: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    token: string;
+                };
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description Success */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            /** @enum {boolean} */
+                            ok: true;
+                            hospitalId: string;
+                            hospitalName: string;
+                        };
+                    };
+                };
+                /** @description Validation error */
+                400: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content?: never;
+                };
+                /** @description Not signed in */
+                401: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content?: never;
+                };
+                /** @description Not allowed */
+                403: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content?: never;
+                };
+            };
+        };
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/me": {
         parameters: {
             query?: never;
@@ -1113,11 +1518,12 @@ export interface paths {
                             preferredLanguage: "en" | "pcm" | "yo" | "ha" | "ig";
                             emailVerified: boolean;
                             mfaEnabled: boolean;
+                            mfaRecommended: boolean;
                             memberships: {
                                 hospitalId: string;
                                 hospitalName: string;
                                 /** @enum {string} */
-                                role: "ADMIN" | "STAFF" | "DOCTOR";
+                                role: "ADMIN" | "DOCTOR";
                                 hospitalVerified: boolean;
                             }[];
                             doctor: {
@@ -1198,11 +1604,12 @@ export interface paths {
                             preferredLanguage: "en" | "pcm" | "yo" | "ha" | "ig";
                             emailVerified: boolean;
                             mfaEnabled: boolean;
+                            mfaRecommended: boolean;
                             memberships: {
                                 hospitalId: string;
                                 hospitalName: string;
                                 /** @enum {string} */
-                                role: "ADMIN" | "STAFF" | "DOCTOR";
+                                role: "ADMIN" | "DOCTOR";
                                 hospitalVerified: boolean;
                             }[];
                             doctor: {
@@ -2115,9 +2522,66 @@ export interface paths {
             path?: never;
             cookie?: never;
         };
-        get?: never;
+        /** What deleting your account would do (for the confirmation dialog) */
+        get: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path?: never;
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description Success */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            canDelete: boolean;
+                            blockedReason: string | null;
+                            needsSecondFactor: boolean;
+                            hospitals: {
+                                id: string;
+                                name: string;
+                                /** @enum {string} */
+                                role: "ADMIN" | "DOCTOR";
+                            }[];
+                            soleAdminOf: {
+                                id: string;
+                                name: string;
+                                doctors: number;
+                            }[];
+                            openConsultations: number;
+                        };
+                    };
+                };
+                /** @description Validation error */
+                400: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content?: never;
+                };
+                /** @description Not signed in */
+                401: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content?: never;
+                };
+                /** @description Not allowed */
+                403: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content?: never;
+                };
+            };
+        };
         put?: never;
-        /** Delete your account. Personal details are erased; clinical records are kept only as long as the law requires. */
+        /** Delete your account. Needs your password, a second factor if two-step verification is on, and confirm: "DELETE". A hospital’s only administrator must also pass closeHospitals: true (the hospital’s account closes and its doctors lose access). */
         post: {
             parameters: {
                 query?: never;
@@ -2129,6 +2593,12 @@ export interface paths {
                 content: {
                     "application/json": {
                         password: string;
+                        /** @enum {string} */
+                        confirm: "DELETE";
+                        code?: string;
+                        recoveryCode?: string;
+                        /** @default false */
+                        closeHospitals?: boolean;
                     };
                 };
             };
@@ -2142,6 +2612,8 @@ export interface paths {
                         "application/json": {
                             /** @enum {boolean} */
                             ok: true;
+                            hospitalsClosed: number;
+                            requeued: number;
                         };
                     };
                 };
@@ -2737,11 +3209,12 @@ export interface paths {
             path?: never;
             cookie?: never;
         };
-        /** Doctors and staff of the hospital */
+        /** The hospital’s doctors and administrators, including people who have left (with when and why) */
         get: {
             parameters: {
                 query?: {
-                    role?: "ADMIN" | "STAFF" | "DOCTOR";
+                    role?: "ADMIN" | "DOCTOR";
+                    status?: "active" | "former" | "all";
                 };
                 header?: never;
                 path: {
@@ -2763,8 +3236,15 @@ export interface paths {
                             lastName: string;
                             email: string;
                             /** @enum {string} */
-                            role: "ADMIN" | "STAFF" | "DOCTOR";
+                            role: "ADMIN" | "DOCTOR";
                             active: boolean;
+                            you: boolean;
+                            joinedAt: string;
+                            endedAt: string | null;
+                            /** @enum {string|null} */
+                            endedBy: "HOSPITAL" | "DOCTOR" | "ADMIN" | null;
+                            endReason: string | null;
+                            openConsultations: number;
                             doctor: {
                                 mdcnLicenseNumber: string;
                                 specialty: string | null;
@@ -2806,7 +3286,7 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
-    "/api/v1/hospitals/{hospitalId}/members/{userId}": {
+    "/api/v1/hospitals/{hospitalId}/members/{userId}/revoke": {
         parameters: {
             query?: never;
             header?: never;
@@ -2815,12 +3295,8 @@ export interface paths {
         };
         get?: never;
         put?: never;
-        post?: never;
-        delete?: never;
-        options?: never;
-        head?: never;
-        /** Activate or deactivate a member (deactivating signs them out everywhere) */
-        patch: {
+        /** End a doctor’s (or co-administrator’s) access to this hospital. Their open consultations go back to your queue. To take them back, invite them again. */
+        post: {
             parameters: {
                 query?: never;
                 header?: never;
@@ -2833,7 +3309,7 @@ export interface paths {
             requestBody?: {
                 content: {
                     "application/json": {
-                        active: boolean;
+                        reason: string;
                     };
                 };
             };
@@ -2847,6 +3323,7 @@ export interface paths {
                         "application/json": {
                             /** @enum {boolean} */
                             ok: true;
+                            requeued: number;
                         };
                     };
                 };
@@ -2873,6 +3350,10 @@ export interface paths {
                 };
             };
         };
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
         trace?: never;
     };
     "/api/v1/hospitals/{hospitalId}/doctors/{userId}/verification": {
@@ -2977,7 +3458,7 @@ export interface paths {
                             firstName: string;
                             lastName: string;
                             /** @enum {string} */
-                            role: "ADMIN" | "STAFF" | "DOCTOR";
+                            role: "ADMIN" | "DOCTOR";
                             /** @enum {string} */
                             status: "PENDING" | "ACCEPTED" | "EXPIRED" | "REVOKED";
                             createdAt: string;
@@ -3008,7 +3489,7 @@ export interface paths {
             };
         };
         put?: never;
-        /** Invite a doctor or staff member by email */
+        /** Invite a doctor or another administrator by email (existing SmartDoc doctors join with their account) */
         post: {
             parameters: {
                 query?: never;
@@ -3029,7 +3510,7 @@ export interface paths {
                          * @default DOCTOR
                          * @enum {string}
                          */
-                        role?: "ADMIN" | "STAFF" | "DOCTOR";
+                        role?: "ADMIN" | "DOCTOR";
                         specialty?: string;
                     };
                 };
@@ -3538,6 +4019,81 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/hospitals/{hospitalId}/close": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Close the hospital’s SmartDoc account. All its doctors and administrators lose access through it; open cases go to other doctors; patients’ consent ends. Confirm by typing the hospital’s name, with your password (and a code if you use two-step verification). */
+        post: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    hospitalId: string;
+                };
+                cookie?: never;
+            };
+            requestBody?: {
+                content: {
+                    "application/json": {
+                        confirmName: string;
+                        password: string;
+                        code?: string;
+                        recoveryCode?: string;
+                        reason?: string;
+                    };
+                };
+            };
+            responses: {
+                /** @description Success */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            /** @enum {boolean} */
+                            ok: true;
+                            doctorsRemoved: number;
+                            adminAccountsClosed: number;
+                            requeued: number;
+                        };
+                    };
+                };
+                /** @description Validation error */
+                400: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content?: never;
+                };
+                /** @description Not signed in */
+                401: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content?: never;
+                };
+                /** @description Not allowed */
+                403: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content?: never;
+                };
+            };
+        };
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/doctors/me/duty": {
         parameters: {
             query?: never;
@@ -3929,6 +4485,144 @@ export interface paths {
                 };
             };
         };
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/doctors/me/hospitals": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Hospitals you work at, and ones you have left (with when and why) */
+        get: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path?: never;
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description Success */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            hospitalId: string;
+                            name: string;
+                            city: string | null;
+                            state: string | null;
+                            active: boolean;
+                            joinedAt: string;
+                            endedAt: string | null;
+                            /** @enum {string|null} */
+                            endedBy: "HOSPITAL" | "DOCTOR" | "ADMIN" | null;
+                            endReason: string | null;
+                            openConsultations: number;
+                        }[];
+                    };
+                };
+                /** @description Validation error */
+                400: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content?: never;
+                };
+                /** @description Not signed in */
+                401: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content?: never;
+                };
+                /** @description Not allowed */
+                403: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content?: never;
+                };
+            };
+        };
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/doctors/me/hospitals/{hospitalId}/resign": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Leave a hospital. Your open consultations there are passed to its other doctors; to return, the hospital invites you again. */
+        post: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    hospitalId: string;
+                };
+                cookie?: never;
+            };
+            requestBody?: {
+                content: {
+                    "application/json": {
+                        reason?: string;
+                    };
+                };
+            };
+            responses: {
+                /** @description Success */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            /** @enum {boolean} */
+                            ok: true;
+                            requeued: number;
+                        };
+                    };
+                };
+                /** @description Validation error */
+                400: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content?: never;
+                };
+                /** @description Not signed in */
+                401: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content?: never;
+                };
+                /** @description Not allowed */
+                403: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content?: never;
+                };
+            };
+        };
+        delete?: never;
         options?: never;
         head?: never;
         patch?: never;
@@ -5782,7 +6476,7 @@ export interface paths {
                             ageYears: number | null;
                             sex: string | null;
                             /** @enum {string} */
-                            basis: "SELF" | "TREATING_DOCTOR" | "PENDING_CASE" | "HOSPITAL_CONSENT";
+                            basis: "SELF" | "TREATING_DOCTOR" | "CARE_TEAM" | "PENDING_CASE" | "HOSPITAL_CONSENT";
                             lastSeenAt: string | null;
                             /** @enum {string|null} */
                             lastTriageLevel: "RED" | "ORANGE" | "YELLOW" | "GREEN" | null;
@@ -5855,8 +6549,9 @@ export interface paths {
                                 role: "PATIENT" | "DOCTOR" | "HOSPITAL" | "ADMIN" | "SUPER_ADMIN";
                             };
                             /** @enum {string} */
-                            basis: "SELF" | "TREATING_DOCTOR" | "PENDING_CASE" | "HOSPITAL_CONSENT";
+                            basis: "SELF" | "TREATING_DOCTOR" | "CARE_TEAM" | "PENDING_CASE" | "HOSPITAL_CONSENT";
                             basisLabel: string;
+                            accessUntil: string | null;
                             profile: {
                                 dateOfBirth: string | null;
                                 ageYears: number | null;
@@ -6685,7 +7380,7 @@ export interface paths {
         };
         get?: never;
         put?: never;
-        /** Delete an account: personal details are erased and the user is signed out (admins cannot delete admins or the super admin) */
+        /** Delete an account: personal details are erased and the user is signed out (admins cannot delete admins or the super admin). A hospital’s only administrator can only be deleted together with the hospital (closeHospitals). */
         post: {
             parameters: {
                 query?: never;
@@ -6699,6 +7394,8 @@ export interface paths {
                 content: {
                     "application/json": {
                         reason: string;
+                        /** @default false */
+                        closeHospitals?: boolean;
                     };
                 };
             };
@@ -7349,6 +8046,4718 @@ export interface paths {
                         [name: string]: unknown;
                     };
                     content?: never;
+                };
+                /** @description Validation error */
+                400: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content?: never;
+                };
+                /** @description Not signed in */
+                401: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content?: never;
+                };
+                /** @description Not allowed */
+                403: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content?: never;
+                };
+            };
+        };
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/admin/users/{id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** One account in detail: memberships, activity counts, live sessions, recent actions and internal notes (no clinical content) */
+        get: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    id: string;
+                };
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description Success */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            id: string;
+                            email: string;
+                            firstName: string;
+                            lastName: string;
+                            /** @enum {string} */
+                            role: "PATIENT" | "DOCTOR" | "HOSPITAL" | "ADMIN" | "SUPER_ADMIN";
+                            /** @enum {string} */
+                            status: "PENDING" | "ACTIVE" | "SUSPENDED" | "DEACTIVATED";
+                            mfaEnabled: boolean;
+                            lastLoginAt: string | null;
+                            createdAt: string;
+                            phone: string | null;
+                            emailVerified: boolean;
+                            doctor: {
+                                mdcnLicenseNumber: string;
+                                specialty: string | null;
+                                /** @enum {string} */
+                                verificationStatus: "PENDING" | "VERIFIED" | "REJECTED";
+                                onDuty: boolean;
+                            } | null;
+                            memberships: {
+                                hospitalId: string;
+                                hospital: string;
+                                /** @enum {string} */
+                                role: "ADMIN" | "DOCTOR";
+                                active: boolean;
+                            }[];
+                            counts: {
+                                consultationsAsPatient: number;
+                                consultationsAsDoctor: number;
+                                prescriptionsIssued: number;
+                                payments: number;
+                            };
+                            sessions: {
+                                id: string;
+                                userAgent: string | null;
+                                ip: string | null;
+                                startedAt: string;
+                                expiresAt: string;
+                            }[];
+                            recentActivity: {
+                                id: string;
+                                action: string;
+                                resourceType: string | null;
+                                ip: string | null;
+                                at: string;
+                            }[];
+                            notes: {
+                                id: string;
+                                body: string;
+                                author: string;
+                                createdAt: string;
+                            }[];
+                        };
+                    };
+                };
+                /** @description Validation error */
+                400: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content?: never;
+                };
+                /** @description Not signed in */
+                401: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content?: never;
+                };
+                /** @description Not allowed */
+                403: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content?: never;
+                };
+            };
+        };
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/admin/users/{id}/notes": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Add an internal note to an account (visible to administrators only; notes cannot be edited or deleted) */
+        post: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    id: string;
+                };
+                cookie?: never;
+            };
+            requestBody?: {
+                content: {
+                    "application/json": {
+                        body: string;
+                    };
+                };
+            };
+            responses: {
+                /** @description Success */
+                201: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            id: string;
+                            body: string;
+                            author: string;
+                            createdAt: string;
+                        };
+                    };
+                };
+                /** @description Validation error */
+                400: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content?: never;
+                };
+                /** @description Not signed in */
+                401: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content?: never;
+                };
+                /** @description Not allowed */
+                403: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content?: never;
+                };
+            };
+        };
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/admin/users/{id}/sign-out": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Sign an account out of every device (e.g. a lost phone or suspected compromise) */
+        post: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    id: string;
+                };
+                cookie?: never;
+            };
+            requestBody?: {
+                content: {
+                    "application/json": {
+                        reason: string;
+                    };
+                };
+            };
+            responses: {
+                /** @description Success */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            /** @enum {boolean} */
+                            ok: true;
+                            sessionsEnded: number;
+                        };
+                    };
+                };
+                /** @description Validation error */
+                400: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content?: never;
+                };
+                /** @description Not signed in */
+                401: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content?: never;
+                };
+                /** @description Not allowed */
+                403: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content?: never;
+                };
+            };
+        };
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/admin/hospitals/{id}/close": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Close a hospital’s SmartDoc account (e.g. fraud or a closure request). Every doctor and administrator loses access through it. */
+        post: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    id: string;
+                };
+                cookie?: never;
+            };
+            requestBody?: {
+                content: {
+                    "application/json": {
+                        reason: string;
+                    };
+                };
+            };
+            responses: {
+                /** @description Success */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            /** @enum {boolean} */
+                            ok: true;
+                            doctorsRemoved: number;
+                            adminAccountsClosed: number;
+                            requeued: number;
+                        };
+                    };
+                };
+                /** @description Validation error */
+                400: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content?: never;
+                };
+                /** @description Not signed in */
+                401: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content?: never;
+                };
+                /** @description Not allowed */
+                403: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content?: never;
+                };
+            };
+        };
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/admin/analytics/overview": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Headline KPIs with comparison and a time series */
+        get: {
+            parameters: {
+                query?: {
+                    period?: "today" | "last_7" | "last_30" | "last_90" | "month" | "quarter" | "year" | "custom";
+                    from?: string;
+                    to?: string;
+                    compare?: "none" | "previous_period" | "previous_year";
+                    groupBy?: "auto" | "day" | "week" | "month";
+                };
+                header?: never;
+                path?: never;
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description Success */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            range: {
+                                /** @enum {string} */
+                                period: "today" | "last_7" | "last_30" | "last_90" | "month" | "quarter" | "year" | "custom";
+                                from: string;
+                                to: string;
+                                days: number;
+                                /** @enum {string} */
+                                groupBy: "day" | "week" | "month";
+                                /** @enum {string} */
+                                compare: "none" | "previous_period" | "previous_year";
+                                previousFrom: string | null;
+                                previousTo: string | null;
+                                /** @enum {string} */
+                                tz: "Africa/Lagos";
+                            };
+                            kpis: {
+                                newPatients: {
+                                    current: number | null;
+                                    previous: number | null;
+                                    change: number | null;
+                                    changePct: number | null;
+                                };
+                                activePatients: {
+                                    current: number | null;
+                                    previous: number | null;
+                                    change: number | null;
+                                    changePct: number | null;
+                                };
+                                consultations: {
+                                    current: number | null;
+                                    previous: number | null;
+                                    change: number | null;
+                                    changePct: number | null;
+                                };
+                                emergencies: {
+                                    current: number | null;
+                                    previous: number | null;
+                                    change: number | null;
+                                    changePct: number | null;
+                                };
+                                reachedDoctor: {
+                                    current: number | null;
+                                    previous: number | null;
+                                    change: number | null;
+                                    changePct: number | null;
+                                };
+                                reachedDoctorPct: {
+                                    current: number | null;
+                                    previous: number | null;
+                                    change: number | null;
+                                    changePct: number | null;
+                                };
+                                aiResolvedPct: {
+                                    current: number | null;
+                                    previous: number | null;
+                                    change: number | null;
+                                    changePct: number | null;
+                                };
+                                prescriptions: {
+                                    current: number | null;
+                                    previous: number | null;
+                                    change: number | null;
+                                    changePct: number | null;
+                                };
+                                appointments: {
+                                    current: number | null;
+                                    previous: number | null;
+                                    change: number | null;
+                                    changePct: number | null;
+                                };
+                                revenueKobo: {
+                                    current: number | null;
+                                    previous: number | null;
+                                    change: number | null;
+                                    changePct: number | null;
+                                };
+                                doctorsVerified: {
+                                    current: number | null;
+                                    previous: number | null;
+                                    change: number | null;
+                                    changePct: number | null;
+                                };
+                                hospitalsVerified: {
+                                    current: number | null;
+                                    previous: number | null;
+                                    change: number | null;
+                                    changePct: number | null;
+                                };
+                            };
+                            series: {
+                                bucket: string;
+                                consultations: number;
+                                emergencies: number;
+                                withDoctor: number;
+                                revenueKobo: number;
+                            }[];
+                        };
+                    };
+                };
+                /** @description Validation error */
+                400: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content?: never;
+                };
+                /** @description Not signed in */
+                401: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content?: never;
+                };
+                /** @description Not allowed */
+                403: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content?: never;
+                };
+            };
+        };
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/admin/analytics/clinical": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Triage mix, red flags, languages, channels and a weekday × hour demand heatmap */
+        get: {
+            parameters: {
+                query?: {
+                    period?: "today" | "last_7" | "last_30" | "last_90" | "month" | "quarter" | "year" | "custom";
+                    from?: string;
+                    to?: string;
+                    compare?: "none" | "previous_period" | "previous_year";
+                    groupBy?: "auto" | "day" | "week" | "month";
+                };
+                header?: never;
+                path?: never;
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description Success */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            range: {
+                                /** @enum {string} */
+                                period: "today" | "last_7" | "last_30" | "last_90" | "month" | "quarter" | "year" | "custom";
+                                from: string;
+                                to: string;
+                                days: number;
+                                /** @enum {string} */
+                                groupBy: "day" | "week" | "month";
+                                /** @enum {string} */
+                                compare: "none" | "previous_period" | "previous_year";
+                                previousFrom: string | null;
+                                previousTo: string | null;
+                                /** @enum {string} */
+                                tz: "Africa/Lagos";
+                            };
+                            triageMix: {
+                                [key: string]: {
+                                    current: number | null;
+                                    previous: number | null;
+                                    change: number | null;
+                                    changePct: number | null;
+                                };
+                            };
+                            triageOverTime: {
+                                bucket: string;
+                                RED: number;
+                                ORANGE: number;
+                                YELLOW: number;
+                                GREEN: number;
+                            }[];
+                            handoffRatePct: number | null;
+                            topRedFlags: {
+                                flag: string;
+                                consultations: number;
+                            }[];
+                            languages: {
+                                language: string;
+                                consultations: number;
+                            }[];
+                            channels: {
+                                channel: string;
+                                consultations: number;
+                            }[];
+                            demandHeatmap: number[][];
+                        };
+                    };
+                };
+                /** @description Validation error */
+                400: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content?: never;
+                };
+                /** @description Not signed in */
+                401: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content?: never;
+                };
+                /** @description Not allowed */
+                403: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content?: never;
+                };
+            };
+        };
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/admin/analytics/operations": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Doctor response times (p50/p90), SLA compliance and escalation by triage level, plus the live queue */
+        get: {
+            parameters: {
+                query?: {
+                    period?: "today" | "last_7" | "last_30" | "last_90" | "month" | "quarter" | "year" | "custom";
+                    from?: string;
+                    to?: string;
+                    compare?: "none" | "previous_period" | "previous_year";
+                    groupBy?: "auto" | "day" | "week" | "month";
+                };
+                header?: never;
+                path?: never;
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description Success */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            range: {
+                                /** @enum {string} */
+                                period: "today" | "last_7" | "last_30" | "last_90" | "month" | "quarter" | "year" | "custom";
+                                from: string;
+                                to: string;
+                                days: number;
+                                /** @enum {string} */
+                                groupBy: "day" | "week" | "month";
+                                /** @enum {string} */
+                                compare: "none" | "previous_period" | "previous_year";
+                                previousFrom: string | null;
+                                previousTo: string | null;
+                                /** @enum {string} */
+                                tz: "Africa/Lagos";
+                            };
+                            overall: {
+                                timeToAccept: {
+                                    p50: {
+                                        current: number | null;
+                                        previous: number | null;
+                                        change: number | null;
+                                        changePct: number | null;
+                                    };
+                                    p90: {
+                                        current: number | null;
+                                        previous: number | null;
+                                        change: number | null;
+                                        changePct: number | null;
+                                    };
+                                    n: number;
+                                };
+                                slaMetPct: {
+                                    current: number | null;
+                                    previous: number | null;
+                                    change: number | null;
+                                    changePct: number | null;
+                                };
+                                escalatedPct: {
+                                    current: number | null;
+                                    previous: number | null;
+                                    change: number | null;
+                                    changePct: number | null;
+                                };
+                                handoffs: {
+                                    current: number | null;
+                                    previous: number | null;
+                                    change: number | null;
+                                    changePct: number | null;
+                                };
+                            };
+                            byLevel: {
+                                RED: {
+                                    slaMinutes: number;
+                                    timeToAcceptSeconds: {
+                                        n: number;
+                                        avg: number | null;
+                                        p50: number | null;
+                                        p90: number | null;
+                                    };
+                                    slaMetPct: number | null;
+                                    escalatedPct: number | null;
+                                    handoffs: number;
+                                    unanswered: number;
+                                };
+                                ORANGE: {
+                                    slaMinutes: number;
+                                    timeToAcceptSeconds: {
+                                        n: number;
+                                        avg: number | null;
+                                        p50: number | null;
+                                        p90: number | null;
+                                    };
+                                    slaMetPct: number | null;
+                                    escalatedPct: number | null;
+                                    handoffs: number;
+                                    unanswered: number;
+                                };
+                                YELLOW: {
+                                    slaMinutes: number;
+                                    timeToAcceptSeconds: {
+                                        n: number;
+                                        avg: number | null;
+                                        p50: number | null;
+                                        p90: number | null;
+                                    };
+                                    slaMetPct: number | null;
+                                    escalatedPct: number | null;
+                                    handoffs: number;
+                                    unanswered: number;
+                                };
+                                GREEN: {
+                                    slaMinutes: number;
+                                    timeToAcceptSeconds: {
+                                        n: number;
+                                        avg: number | null;
+                                        p50: number | null;
+                                        p90: number | null;
+                                    };
+                                    slaMetPct: number | null;
+                                    escalatedPct: number | null;
+                                    handoffs: number;
+                                    unanswered: number;
+                                };
+                            };
+                            live: {
+                                waiting: {
+                                    /** @enum {string} */
+                                    level: "RED" | "ORANGE" | "YELLOW" | "GREEN";
+                                    waiting: number;
+                                    overdue: number;
+                                }[];
+                                oldestWaitingMinutes: number | null;
+                                doctorsOnDuty: number;
+                                verifiedDoctors: number;
+                            };
+                        };
+                    };
+                };
+                /** @description Validation error */
+                400: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content?: never;
+                };
+                /** @description Not signed in */
+                401: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content?: never;
+                };
+                /** @description Not allowed */
+                403: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content?: never;
+                };
+            };
+        };
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/admin/analytics/funnel": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Patient journey funnel for the cohort that signed up in the period */
+        get: {
+            parameters: {
+                query?: {
+                    period?: "today" | "last_7" | "last_30" | "last_90" | "month" | "quarter" | "year" | "custom";
+                    from?: string;
+                    to?: string;
+                    compare?: "none" | "previous_period" | "previous_year";
+                    groupBy?: "auto" | "day" | "week" | "month";
+                };
+                header?: never;
+                path?: never;
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description Success */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            range: {
+                                /** @enum {string} */
+                                period: "today" | "last_7" | "last_30" | "last_90" | "month" | "quarter" | "year" | "custom";
+                                from: string;
+                                to: string;
+                                days: number;
+                                /** @enum {string} */
+                                groupBy: "day" | "week" | "month";
+                                /** @enum {string} */
+                                compare: "none" | "previous_period" | "previous_year";
+                                previousFrom: string | null;
+                                previousTo: string | null;
+                                /** @enum {string} */
+                                tz: "Africa/Lagos";
+                            };
+                            steps: {
+                                key: string;
+                                label: string;
+                                count: {
+                                    current: number | null;
+                                    previous: number | null;
+                                    change: number | null;
+                                    changePct: number | null;
+                                };
+                                fromPreviousStepPct: number | null;
+                                fromStartPct: number | null;
+                            }[];
+                        };
+                    };
+                };
+                /** @description Validation error */
+                400: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content?: never;
+                };
+                /** @description Not signed in */
+                401: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content?: never;
+                };
+                /** @description Not allowed */
+                403: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content?: never;
+                };
+            };
+        };
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/admin/analytics/geography": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Demand and supply by state: patients, consultations, hospitals and on-duty doctors */
+        get: {
+            parameters: {
+                query?: {
+                    period?: "today" | "last_7" | "last_30" | "last_90" | "month" | "quarter" | "year" | "custom";
+                    from?: string;
+                    to?: string;
+                    compare?: "none" | "previous_period" | "previous_year";
+                    groupBy?: "auto" | "day" | "week" | "month";
+                };
+                header?: never;
+                path?: never;
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description Success */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            range: {
+                                /** @enum {string} */
+                                period: "today" | "last_7" | "last_30" | "last_90" | "month" | "quarter" | "year" | "custom";
+                                from: string;
+                                to: string;
+                                days: number;
+                                /** @enum {string} */
+                                groupBy: "day" | "week" | "month";
+                                /** @enum {string} */
+                                compare: "none" | "previous_period" | "previous_year";
+                                previousFrom: string | null;
+                                previousTo: string | null;
+                                /** @enum {string} */
+                                tz: "Africa/Lagos";
+                            };
+                            rows: {
+                                state: string;
+                                patients: number;
+                                consultations: number;
+                                emergencies: number;
+                                hospitals: number;
+                                doctorsOnDuty: number;
+                                loadPerDoctor: number | null;
+                            }[];
+                        };
+                    };
+                };
+                /** @description Validation error */
+                400: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content?: never;
+                };
+                /** @description Not signed in */
+                401: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content?: never;
+                };
+                /** @description Not allowed */
+                403: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content?: never;
+                };
+            };
+        };
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/admin/analytics/leaderboards": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Hospital and doctor performance tables */
+        get: {
+            parameters: {
+                query?: {
+                    period?: "today" | "last_7" | "last_30" | "last_90" | "month" | "quarter" | "year" | "custom";
+                    from?: string;
+                    to?: string;
+                    compare?: "none" | "previous_period" | "previous_year";
+                    groupBy?: "auto" | "day" | "week" | "month";
+                };
+                header?: never;
+                path?: never;
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description Success */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            range: {
+                                /** @enum {string} */
+                                period: "today" | "last_7" | "last_30" | "last_90" | "month" | "quarter" | "year" | "custom";
+                                from: string;
+                                to: string;
+                                days: number;
+                                /** @enum {string} */
+                                groupBy: "day" | "week" | "month";
+                                /** @enum {string} */
+                                compare: "none" | "previous_period" | "previous_year";
+                                previousFrom: string | null;
+                                previousTo: string | null;
+                                /** @enum {string} */
+                                tz: "Africa/Lagos";
+                            };
+                            hospitals: {
+                                id: string;
+                                name: string;
+                                state: string | null;
+                                cases: number;
+                                emergencies: number;
+                                accepted: number;
+                                medianSecondsToAccept: number | null;
+                                slaMetPct: number | null;
+                                revenueKobo: number;
+                            }[];
+                            doctors: {
+                                id: string;
+                                name: string;
+                                casesAccepted: number;
+                                medianSecondsToAccept: number | null;
+                                slaMetPct: number | null;
+                                prescriptions: number;
+                            }[];
+                        };
+                    };
+                };
+                /** @description Validation error */
+                400: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content?: never;
+                };
+                /** @description Not signed in */
+                401: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content?: never;
+                };
+                /** @description Not allowed */
+                403: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content?: never;
+                };
+            };
+        };
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/admin/analytics/revenue": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Consultation fees collected, failures and emergency waivers */
+        get: {
+            parameters: {
+                query?: {
+                    period?: "today" | "last_7" | "last_30" | "last_90" | "month" | "quarter" | "year" | "custom";
+                    from?: string;
+                    to?: string;
+                    compare?: "none" | "previous_period" | "previous_year";
+                    groupBy?: "auto" | "day" | "week" | "month";
+                };
+                header?: never;
+                path?: never;
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description Success */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            range: {
+                                /** @enum {string} */
+                                period: "today" | "last_7" | "last_30" | "last_90" | "month" | "quarter" | "year" | "custom";
+                                from: string;
+                                to: string;
+                                days: number;
+                                /** @enum {string} */
+                                groupBy: "day" | "week" | "month";
+                                /** @enum {string} */
+                                compare: "none" | "previous_period" | "previous_year";
+                                previousFrom: string | null;
+                                previousTo: string | null;
+                                /** @enum {string} */
+                                tz: "Africa/Lagos";
+                            };
+                            totals: {
+                                revenueKobo: {
+                                    current: number | null;
+                                    previous: number | null;
+                                    change: number | null;
+                                    changePct: number | null;
+                                };
+                                payments: {
+                                    current: number | null;
+                                    previous: number | null;
+                                    change: number | null;
+                                    changePct: number | null;
+                                };
+                                averageFeeKobo: {
+                                    current: number | null;
+                                    previous: number | null;
+                                    change: number | null;
+                                    changePct: number | null;
+                                };
+                                failed: {
+                                    current: number | null;
+                                    previous: number | null;
+                                    change: number | null;
+                                    changePct: number | null;
+                                };
+                                failureRatePct: {
+                                    current: number | null;
+                                    previous: number | null;
+                                    change: number | null;
+                                    changePct: number | null;
+                                };
+                                emergenciesWaived: {
+                                    current: number | null;
+                                    previous: number | null;
+                                    change: number | null;
+                                    changePct: number | null;
+                                };
+                            };
+                            series: {
+                                bucket: string;
+                                revenueKobo: number;
+                                payments: number;
+                            }[];
+                        };
+                    };
+                };
+                /** @description Validation error */
+                400: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content?: never;
+                };
+                /** @description Not signed in */
+                401: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content?: never;
+                };
+                /** @description Not allowed */
+                403: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content?: never;
+                };
+            };
+        };
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/admin/analytics/export": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Download one analytics table as CSV (the export is audited) */
+        get: {
+            parameters: {
+                query: {
+                    period?: "today" | "last_7" | "last_30" | "last_90" | "month" | "quarter" | "year" | "custom";
+                    from?: string;
+                    to?: string;
+                    compare?: "none" | "previous_period" | "previous_year";
+                    groupBy?: "auto" | "day" | "week" | "month";
+                    table: "timeseries" | "funnel" | "geography" | "hospitals" | "doctors" | "revenue";
+                };
+                header?: never;
+                path?: never;
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description Success */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content?: never;
+                };
+                /** @description Validation error */
+                400: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content?: never;
+                };
+                /** @description Not signed in */
+                401: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content?: never;
+                };
+                /** @description Not allowed */
+                403: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content?: never;
+                };
+            };
+        };
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/admin/attention": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Work queue for administrators, oldest first, with ageing badges against the admin SLAs */
+        get: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path?: never;
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description Success */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            hospitalsToVerify: {
+                                id: string;
+                                name: string;
+                                location: string | null;
+                                documents: number;
+                                /** @enum {string} */
+                                state: "ok" | "due_soon" | "breached";
+                                ageHours: number;
+                                dueAt: string;
+                            }[];
+                            doctorsToVerify: {
+                                id: string;
+                                name: string;
+                                mdcn: string;
+                                hospitals: string[];
+                                /** @enum {string} */
+                                state: "ok" | "due_soon" | "breached";
+                                ageHours: number;
+                                dueAt: string;
+                            }[];
+                            overdueCases: {
+                                encounterId: string;
+                                title: string;
+                                /** @enum {string} */
+                                triageLevel: "RED" | "ORANGE" | "YELLOW" | "GREEN";
+                                escalations: number;
+                                waitingMinutes: number;
+                            }[];
+                            failedPaymentsLast7Days: number;
+                            support: {
+                                urgentOpen: number;
+                                overdue: number;
+                                unassigned: number;
+                            };
+                            sla: {
+                                hospitalReviewHours: number;
+                                doctorLicenceReviewHours: number;
+                                handoffMinutes: {
+                                    [key: string]: number;
+                                };
+                            };
+                        };
+                    };
+                };
+                /** @description Validation error */
+                400: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content?: never;
+                };
+                /** @description Not signed in */
+                401: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content?: never;
+                };
+                /** @description Not allowed */
+                403: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content?: never;
+                };
+            };
+        };
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/support/info": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Contact details, opening hours, request categories and response targets */
+        get: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path?: never;
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description Success */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            contact: {
+                                email: string;
+                                phone: string;
+                                whatsapp: string;
+                                hours: string;
+                                address: string;
+                                dataProtectionEmail: string;
+                            };
+                            emergencyNotice: string;
+                            categories: {
+                                /** @enum {string} */
+                                key: "CONSULTATION" | "PAYMENT" | "REFUND" | "ACCOUNT" | "SECURITY" | "PRIVACY" | "DOCTOR_CONDUCT" | "HOSPITAL" | "VERIFICATION" | "TECHNICAL" | "FEEDBACK" | "OTHER";
+                                label: string;
+                                hint: string;
+                                context: ("consultation" | "payment")[];
+                            }[];
+                            responseHours: {
+                                URGENT: number;
+                                HIGH: number;
+                                NORMAL: number;
+                                LOW: number;
+                            };
+                        };
+                    };
+                };
+                /** @description Validation error */
+                400: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content?: never;
+                };
+            };
+        };
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/support/context": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Your recent consultations and payments, to link to a new request */
+        get: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path?: never;
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description Success */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            consultations: {
+                                id: string;
+                                title: string;
+                                status: string;
+                                createdAt: string;
+                            }[];
+                            payments: {
+                                id: string;
+                                amountKobo: number;
+                                status: string;
+                                reference: string;
+                                createdAt: string;
+                            }[];
+                        };
+                    };
+                };
+                /** @description Validation error */
+                400: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content?: never;
+                };
+                /** @description Not signed in */
+                401: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content?: never;
+                };
+                /** @description Not allowed */
+                403: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content?: never;
+                };
+            };
+        };
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/support/attachments": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Upload a screenshot or document (image or PDF, up to 10 MB) to attach to a support message */
+        post: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path?: never;
+                cookie?: never;
+            };
+            requestBody?: {
+                content: {
+                    "multipart/form-data": Record<string, never>;
+                };
+            };
+            responses: {
+                /** @description Success */
+                201: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            id: string;
+                            mimeType: string;
+                            sizeBytes: number;
+                        };
+                    };
+                };
+                /** @description Validation error */
+                400: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content?: never;
+                };
+                /** @description Not signed in */
+                401: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content?: never;
+                };
+                /** @description Not allowed */
+                403: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content?: never;
+                };
+            };
+        };
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/support/tickets": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Your support requests, newest activity first */
+        get: {
+            parameters: {
+                query?: {
+                    status?: "open" | "closed" | "all";
+                };
+                header?: never;
+                path?: never;
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description Success */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            id: string;
+                            reference: string;
+                            subject: string;
+                            /** @enum {string} */
+                            category: "CONSULTATION" | "PAYMENT" | "REFUND" | "ACCOUNT" | "SECURITY" | "PRIVACY" | "DOCTOR_CONDUCT" | "HOSPITAL" | "VERIFICATION" | "TECHNICAL" | "FEEDBACK" | "OTHER";
+                            categoryLabel: string;
+                            /** @enum {string} */
+                            status: "OPEN" | "IN_PROGRESS" | "WAITING_ON_USER" | "RESOLVED" | "CLOSED";
+                            createdAt: string;
+                            updatedAt: string;
+                            sla: {
+                                /** @enum {string} */
+                                state: "on_track" | "delayed" | "waiting_on_you" | "closed";
+                                dueAt: string | null;
+                                message: string | null;
+                            };
+                            canReply: boolean;
+                            canReopen: boolean;
+                            reopensLeft: number;
+                            reopenUntil: string | null;
+                            canRate: boolean;
+                            rating: {
+                                rating: number;
+                                comment: string | null;
+                                at: string;
+                            } | null;
+                            mergedInto: {
+                                id: string;
+                                reference: string;
+                            } | null;
+                            encounter: {
+                                id: string;
+                                title: string;
+                                createdAt: string;
+                            } | null;
+                            payment: {
+                                id: string;
+                                amountKobo: number;
+                                status: string;
+                                reference: string;
+                            } | null;
+                            lastMessageAt: string;
+                            messageCount: number;
+                            lastFromSupport: boolean;
+                        }[];
+                    };
+                };
+                /** @description Validation error */
+                400: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content?: never;
+                };
+                /** @description Not signed in */
+                401: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content?: never;
+                };
+                /** @description Not allowed */
+                403: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content?: never;
+                };
+            };
+        };
+        put?: never;
+        /** Open a support request (optionally linked to one of your consultations or payments) */
+        post: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path?: never;
+                cookie?: never;
+            };
+            requestBody?: {
+                content: {
+                    "application/json": {
+                        subject: string;
+                        /** @enum {string} */
+                        category: "CONSULTATION" | "PAYMENT" | "REFUND" | "ACCOUNT" | "SECURITY" | "PRIVACY" | "DOCTOR_CONDUCT" | "HOSPITAL" | "VERIFICATION" | "TECHNICAL" | "FEEDBACK" | "OTHER";
+                        message: string;
+                        /** Format: uuid */
+                        encounterId?: string;
+                        /** Format: uuid */
+                        paymentId?: string;
+                        attachmentIds?: string[];
+                    };
+                };
+            };
+            responses: {
+                /** @description Success */
+                201: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            id: string;
+                            reference: string;
+                            subject: string;
+                            /** @enum {string} */
+                            category: "CONSULTATION" | "PAYMENT" | "REFUND" | "ACCOUNT" | "SECURITY" | "PRIVACY" | "DOCTOR_CONDUCT" | "HOSPITAL" | "VERIFICATION" | "TECHNICAL" | "FEEDBACK" | "OTHER";
+                            categoryLabel: string;
+                            /** @enum {string} */
+                            status: "OPEN" | "IN_PROGRESS" | "WAITING_ON_USER" | "RESOLVED" | "CLOSED";
+                            createdAt: string;
+                            updatedAt: string;
+                            sla: {
+                                /** @enum {string} */
+                                state: "on_track" | "delayed" | "waiting_on_you" | "closed";
+                                dueAt: string | null;
+                                message: string | null;
+                            };
+                            canReply: boolean;
+                            canReopen: boolean;
+                            reopensLeft: number;
+                            reopenUntil: string | null;
+                            canRate: boolean;
+                            rating: {
+                                rating: number;
+                                comment: string | null;
+                                at: string;
+                            } | null;
+                            mergedInto: {
+                                id: string;
+                                reference: string;
+                            } | null;
+                            encounter: {
+                                id: string;
+                                title: string;
+                                createdAt: string;
+                            } | null;
+                            payment: {
+                                id: string;
+                                amountKobo: number;
+                                status: string;
+                                reference: string;
+                            } | null;
+                            messages: {
+                                id: string;
+                                /** @enum {string} */
+                                author: "you" | "support" | "system";
+                                authorName: string;
+                                body: string;
+                                createdAt: string;
+                                attachments: {
+                                    id: string;
+                                    mimeType: string;
+                                    sizeBytes: number;
+                                }[];
+                            }[];
+                            emergency: boolean;
+                        };
+                    };
+                };
+                /** @description Validation error */
+                400: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content?: never;
+                };
+                /** @description Not signed in */
+                401: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content?: never;
+                };
+                /** @description Not allowed */
+                403: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content?: never;
+                };
+            };
+        };
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/support/tickets/{id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** One of your support requests with the conversation */
+        get: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    id: string;
+                };
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description Success */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            id: string;
+                            reference: string;
+                            subject: string;
+                            /** @enum {string} */
+                            category: "CONSULTATION" | "PAYMENT" | "REFUND" | "ACCOUNT" | "SECURITY" | "PRIVACY" | "DOCTOR_CONDUCT" | "HOSPITAL" | "VERIFICATION" | "TECHNICAL" | "FEEDBACK" | "OTHER";
+                            categoryLabel: string;
+                            /** @enum {string} */
+                            status: "OPEN" | "IN_PROGRESS" | "WAITING_ON_USER" | "RESOLVED" | "CLOSED";
+                            createdAt: string;
+                            updatedAt: string;
+                            sla: {
+                                /** @enum {string} */
+                                state: "on_track" | "delayed" | "waiting_on_you" | "closed";
+                                dueAt: string | null;
+                                message: string | null;
+                            };
+                            canReply: boolean;
+                            canReopen: boolean;
+                            reopensLeft: number;
+                            reopenUntil: string | null;
+                            canRate: boolean;
+                            rating: {
+                                rating: number;
+                                comment: string | null;
+                                at: string;
+                            } | null;
+                            mergedInto: {
+                                id: string;
+                                reference: string;
+                            } | null;
+                            encounter: {
+                                id: string;
+                                title: string;
+                                createdAt: string;
+                            } | null;
+                            payment: {
+                                id: string;
+                                amountKobo: number;
+                                status: string;
+                                reference: string;
+                            } | null;
+                            messages: {
+                                id: string;
+                                /** @enum {string} */
+                                author: "you" | "support" | "system";
+                                authorName: string;
+                                body: string;
+                                createdAt: string;
+                                attachments: {
+                                    id: string;
+                                    mimeType: string;
+                                    sizeBytes: number;
+                                }[];
+                            }[];
+                        };
+                    };
+                };
+                /** @description Validation error */
+                400: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content?: never;
+                };
+                /** @description Not signed in */
+                401: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content?: never;
+                };
+                /** @description Not allowed */
+                403: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content?: never;
+                };
+            };
+        };
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/support/tickets/{id}/messages": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Reply on your request (replying to a resolved request within 14 days reopens it) */
+        post: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    id: string;
+                };
+                cookie?: never;
+            };
+            requestBody?: {
+                content: {
+                    "application/json": {
+                        body: string;
+                        attachmentIds?: string[];
+                    };
+                };
+            };
+            responses: {
+                /** @description Success */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            id: string;
+                            reference: string;
+                            subject: string;
+                            /** @enum {string} */
+                            category: "CONSULTATION" | "PAYMENT" | "REFUND" | "ACCOUNT" | "SECURITY" | "PRIVACY" | "DOCTOR_CONDUCT" | "HOSPITAL" | "VERIFICATION" | "TECHNICAL" | "FEEDBACK" | "OTHER";
+                            categoryLabel: string;
+                            /** @enum {string} */
+                            status: "OPEN" | "IN_PROGRESS" | "WAITING_ON_USER" | "RESOLVED" | "CLOSED";
+                            createdAt: string;
+                            updatedAt: string;
+                            sla: {
+                                /** @enum {string} */
+                                state: "on_track" | "delayed" | "waiting_on_you" | "closed";
+                                dueAt: string | null;
+                                message: string | null;
+                            };
+                            canReply: boolean;
+                            canReopen: boolean;
+                            reopensLeft: number;
+                            reopenUntil: string | null;
+                            canRate: boolean;
+                            rating: {
+                                rating: number;
+                                comment: string | null;
+                                at: string;
+                            } | null;
+                            mergedInto: {
+                                id: string;
+                                reference: string;
+                            } | null;
+                            encounter: {
+                                id: string;
+                                title: string;
+                                createdAt: string;
+                            } | null;
+                            payment: {
+                                id: string;
+                                amountKobo: number;
+                                status: string;
+                                reference: string;
+                            } | null;
+                            messages: {
+                                id: string;
+                                /** @enum {string} */
+                                author: "you" | "support" | "system";
+                                authorName: string;
+                                body: string;
+                                createdAt: string;
+                                attachments: {
+                                    id: string;
+                                    mimeType: string;
+                                    sizeBytes: number;
+                                }[];
+                            }[];
+                        };
+                    };
+                };
+                /** @description Validation error */
+                400: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content?: never;
+                };
+                /** @description Not signed in */
+                401: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content?: never;
+                };
+                /** @description Not allowed */
+                403: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content?: never;
+                };
+            };
+        };
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/support/tickets/{id}/resolve": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Mark your request as resolved */
+        post: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    id: string;
+                };
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description Success */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            id: string;
+                            reference: string;
+                            subject: string;
+                            /** @enum {string} */
+                            category: "CONSULTATION" | "PAYMENT" | "REFUND" | "ACCOUNT" | "SECURITY" | "PRIVACY" | "DOCTOR_CONDUCT" | "HOSPITAL" | "VERIFICATION" | "TECHNICAL" | "FEEDBACK" | "OTHER";
+                            categoryLabel: string;
+                            /** @enum {string} */
+                            status: "OPEN" | "IN_PROGRESS" | "WAITING_ON_USER" | "RESOLVED" | "CLOSED";
+                            createdAt: string;
+                            updatedAt: string;
+                            sla: {
+                                /** @enum {string} */
+                                state: "on_track" | "delayed" | "waiting_on_you" | "closed";
+                                dueAt: string | null;
+                                message: string | null;
+                            };
+                            canReply: boolean;
+                            canReopen: boolean;
+                            reopensLeft: number;
+                            reopenUntil: string | null;
+                            canRate: boolean;
+                            rating: {
+                                rating: number;
+                                comment: string | null;
+                                at: string;
+                            } | null;
+                            mergedInto: {
+                                id: string;
+                                reference: string;
+                            } | null;
+                            encounter: {
+                                id: string;
+                                title: string;
+                                createdAt: string;
+                            } | null;
+                            payment: {
+                                id: string;
+                                amountKobo: number;
+                                status: string;
+                                reference: string;
+                            } | null;
+                            messages: {
+                                id: string;
+                                /** @enum {string} */
+                                author: "you" | "support" | "system";
+                                authorName: string;
+                                body: string;
+                                createdAt: string;
+                                attachments: {
+                                    id: string;
+                                    mimeType: string;
+                                    sizeBytes: number;
+                                }[];
+                            }[];
+                        };
+                    };
+                };
+                /** @description Validation error */
+                400: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content?: never;
+                };
+                /** @description Not signed in */
+                401: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content?: never;
+                };
+                /** @description Not allowed */
+                403: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content?: never;
+                };
+            };
+        };
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/support/tickets/{id}/rating": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Rate how we handled a resolved request (once) */
+        post: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    id: string;
+                };
+                cookie?: never;
+            };
+            requestBody?: {
+                content: {
+                    "application/json": {
+                        rating: number;
+                        comment?: string;
+                    };
+                };
+            };
+            responses: {
+                /** @description Success */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            id: string;
+                            reference: string;
+                            subject: string;
+                            /** @enum {string} */
+                            category: "CONSULTATION" | "PAYMENT" | "REFUND" | "ACCOUNT" | "SECURITY" | "PRIVACY" | "DOCTOR_CONDUCT" | "HOSPITAL" | "VERIFICATION" | "TECHNICAL" | "FEEDBACK" | "OTHER";
+                            categoryLabel: string;
+                            /** @enum {string} */
+                            status: "OPEN" | "IN_PROGRESS" | "WAITING_ON_USER" | "RESOLVED" | "CLOSED";
+                            createdAt: string;
+                            updatedAt: string;
+                            sla: {
+                                /** @enum {string} */
+                                state: "on_track" | "delayed" | "waiting_on_you" | "closed";
+                                dueAt: string | null;
+                                message: string | null;
+                            };
+                            canReply: boolean;
+                            canReopen: boolean;
+                            reopensLeft: number;
+                            reopenUntil: string | null;
+                            canRate: boolean;
+                            rating: {
+                                rating: number;
+                                comment: string | null;
+                                at: string;
+                            } | null;
+                            mergedInto: {
+                                id: string;
+                                reference: string;
+                            } | null;
+                            encounter: {
+                                id: string;
+                                title: string;
+                                createdAt: string;
+                            } | null;
+                            payment: {
+                                id: string;
+                                amountKobo: number;
+                                status: string;
+                                reference: string;
+                            } | null;
+                            messages: {
+                                id: string;
+                                /** @enum {string} */
+                                author: "you" | "support" | "system";
+                                authorName: string;
+                                body: string;
+                                createdAt: string;
+                                attachments: {
+                                    id: string;
+                                    mimeType: string;
+                                    sizeBytes: number;
+                                }[];
+                            }[];
+                        };
+                    };
+                };
+                /** @description Validation error */
+                400: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content?: never;
+                };
+                /** @description Not signed in */
+                401: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content?: never;
+                };
+                /** @description Not allowed */
+                403: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content?: never;
+                };
+            };
+        };
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/support/contact": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Contact SmartDoc without signing in. You get a reference and a private link to follow the request. */
+        post: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path?: never;
+                cookie?: never;
+            };
+            requestBody?: {
+                content: {
+                    "application/json": {
+                        name: string;
+                        /** Format: email */
+                        email: string;
+                        phone?: string;
+                        /** @enum {string} */
+                        category: "CONSULTATION" | "PAYMENT" | "REFUND" | "ACCOUNT" | "SECURITY" | "PRIVACY" | "DOCTOR_CONDUCT" | "HOSPITAL" | "VERIFICATION" | "TECHNICAL" | "FEEDBACK" | "OTHER";
+                        subject: string;
+                        message: string;
+                        website?: string;
+                    };
+                };
+            };
+            responses: {
+                /** @description Success */
+                201: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            reference: string;
+                            emergency: boolean;
+                            message: string;
+                        };
+                    };
+                };
+                /** @description Validation error */
+                400: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content?: never;
+                };
+            };
+        };
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/support/public/{reference}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Follow a contact-form request with its private link (send the token in X-Support-Token) */
+        get: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    reference: string;
+                };
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description Success */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            id: string;
+                            reference: string;
+                            subject: string;
+                            /** @enum {string} */
+                            category: "CONSULTATION" | "PAYMENT" | "REFUND" | "ACCOUNT" | "SECURITY" | "PRIVACY" | "DOCTOR_CONDUCT" | "HOSPITAL" | "VERIFICATION" | "TECHNICAL" | "FEEDBACK" | "OTHER";
+                            categoryLabel: string;
+                            /** @enum {string} */
+                            status: "OPEN" | "IN_PROGRESS" | "WAITING_ON_USER" | "RESOLVED" | "CLOSED";
+                            createdAt: string;
+                            updatedAt: string;
+                            sla: {
+                                /** @enum {string} */
+                                state: "on_track" | "delayed" | "waiting_on_you" | "closed";
+                                dueAt: string | null;
+                                message: string | null;
+                            };
+                            canReply: boolean;
+                            canReopen: boolean;
+                            reopensLeft: number;
+                            reopenUntil: string | null;
+                            canRate: boolean;
+                            rating: {
+                                rating: number;
+                                comment: string | null;
+                                at: string;
+                            } | null;
+                            mergedInto: {
+                                id: string;
+                                reference: string;
+                            } | null;
+                            encounter: {
+                                id: string;
+                                title: string;
+                                createdAt: string;
+                            } | null;
+                            payment: {
+                                id: string;
+                                amountKobo: number;
+                                status: string;
+                                reference: string;
+                            } | null;
+                            messages: {
+                                id: string;
+                                /** @enum {string} */
+                                author: "you" | "support" | "system";
+                                authorName: string;
+                                body: string;
+                                createdAt: string;
+                                attachments: {
+                                    id: string;
+                                    mimeType: string;
+                                    sizeBytes: number;
+                                }[];
+                            }[];
+                        };
+                    };
+                };
+                /** @description Validation error */
+                400: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content?: never;
+                };
+            };
+        };
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/support/public/{reference}/messages": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Reply on a contact-form request with its private link */
+        post: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    reference: string;
+                };
+                cookie?: never;
+            };
+            requestBody?: {
+                content: {
+                    "application/json": {
+                        body: string;
+                    };
+                };
+            };
+            responses: {
+                /** @description Success */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            id: string;
+                            reference: string;
+                            subject: string;
+                            /** @enum {string} */
+                            category: "CONSULTATION" | "PAYMENT" | "REFUND" | "ACCOUNT" | "SECURITY" | "PRIVACY" | "DOCTOR_CONDUCT" | "HOSPITAL" | "VERIFICATION" | "TECHNICAL" | "FEEDBACK" | "OTHER";
+                            categoryLabel: string;
+                            /** @enum {string} */
+                            status: "OPEN" | "IN_PROGRESS" | "WAITING_ON_USER" | "RESOLVED" | "CLOSED";
+                            createdAt: string;
+                            updatedAt: string;
+                            sla: {
+                                /** @enum {string} */
+                                state: "on_track" | "delayed" | "waiting_on_you" | "closed";
+                                dueAt: string | null;
+                                message: string | null;
+                            };
+                            canReply: boolean;
+                            canReopen: boolean;
+                            reopensLeft: number;
+                            reopenUntil: string | null;
+                            canRate: boolean;
+                            rating: {
+                                rating: number;
+                                comment: string | null;
+                                at: string;
+                            } | null;
+                            mergedInto: {
+                                id: string;
+                                reference: string;
+                            } | null;
+                            encounter: {
+                                id: string;
+                                title: string;
+                                createdAt: string;
+                            } | null;
+                            payment: {
+                                id: string;
+                                amountKobo: number;
+                                status: string;
+                                reference: string;
+                            } | null;
+                            messages: {
+                                id: string;
+                                /** @enum {string} */
+                                author: "you" | "support" | "system";
+                                authorName: string;
+                                body: string;
+                                createdAt: string;
+                                attachments: {
+                                    id: string;
+                                    mimeType: string;
+                                    sizeBytes: number;
+                                }[];
+                            }[];
+                        };
+                    };
+                };
+                /** @description Validation error */
+                400: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content?: never;
+                };
+            };
+        };
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/support/check": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Check a draft message: is it a medical emergency (support can’t help with those)? */
+        post: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path?: never;
+                cookie?: never;
+            };
+            requestBody?: {
+                content: {
+                    "application/json": {
+                        text: string;
+                    };
+                };
+            };
+            responses: {
+                /** @description Success */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            emergency: boolean;
+                            notice: string | null;
+                        };
+                    };
+                };
+                /** @description Validation error */
+                400: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content?: never;
+                };
+            };
+        };
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/admin/support/tickets": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Support queue with views, filters, SLA badges and counts per view */
+        get: {
+            parameters: {
+                query?: {
+                    view?: "mine" | "unassigned" | "open" | "urgent" | "breached" | "waiting" | "resolved" | "all";
+                    status?: "OPEN" | "IN_PROGRESS" | "WAITING_ON_USER" | "RESOLVED" | "CLOSED";
+                    priority?: "LOW" | "NORMAL" | "HIGH" | "URGENT";
+                    category?: "CONSULTATION" | "PAYMENT" | "REFUND" | "ACCOUNT" | "SECURITY" | "PRIVACY" | "DOCTOR_CONDUCT" | "HOSPITAL" | "VERIFICATION" | "TECHNICAL" | "FEEDBACK" | "OTHER";
+                    assignee?: string;
+                    source?: "APP" | "CONTACT_FORM" | "SYSTEM";
+                    q?: string;
+                    sort?: "priority" | "oldest" | "newest" | "updated";
+                    page?: number;
+                    pageSize?: number;
+                };
+                header?: never;
+                path?: never;
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description Success */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            items: {
+                                id: string;
+                                reference: string;
+                                subject: string;
+                                /** @enum {string} */
+                                category: "CONSULTATION" | "PAYMENT" | "REFUND" | "ACCOUNT" | "SECURITY" | "PRIVACY" | "DOCTOR_CONDUCT" | "HOSPITAL" | "VERIFICATION" | "TECHNICAL" | "FEEDBACK" | "OTHER";
+                                /** @enum {string} */
+                                priority: "LOW" | "NORMAL" | "HIGH" | "URGENT";
+                                /** @enum {string} */
+                                status: "OPEN" | "IN_PROGRESS" | "WAITING_ON_USER" | "RESOLVED" | "CLOSED";
+                                /** @enum {string} */
+                                source: "APP" | "CONTACT_FORM" | "SYSTEM";
+                                requester: {
+                                    id: string | null;
+                                    name: string;
+                                    email: string | null;
+                                    role: string | null;
+                                };
+                                assignee: {
+                                    id: string;
+                                    name: string;
+                                } | null;
+                                sla: {
+                                    /** @enum {string} */
+                                    state: "ok" | "due_soon" | "breached" | "paused" | "done";
+                                    /** @enum {string|null} */
+                                    phase: "first_response" | "resolution" | null;
+                                    dueAt: string | null;
+                                    ageHours: number;
+                                };
+                                escalatedAt: string | null;
+                                reopenedCount: number;
+                                csatRating: number | null;
+                                messageCount: number;
+                                lastMessageAt: string;
+                                waitingOnUs: boolean;
+                                createdAt: string;
+                            }[];
+                            total: number;
+                            counts: {
+                                mine: number;
+                                unassigned: number;
+                                open: number;
+                                urgent: number;
+                                breached: number;
+                                waiting: number;
+                                resolved: number;
+                                all: number;
+                            };
+                        };
+                    };
+                };
+                /** @description Validation error */
+                400: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content?: never;
+                };
+                /** @description Not signed in */
+                401: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content?: never;
+                };
+                /** @description Not allowed */
+                403: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content?: never;
+                };
+            };
+        };
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/admin/support/tickets/{id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** A ticket with the conversation, internal notes, requester account, linked references and history */
+        get: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    id: string;
+                };
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description Success */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            id: string;
+                            reference: string;
+                            subject: string;
+                            /** @enum {string} */
+                            category: "CONSULTATION" | "PAYMENT" | "REFUND" | "ACCOUNT" | "SECURITY" | "PRIVACY" | "DOCTOR_CONDUCT" | "HOSPITAL" | "VERIFICATION" | "TECHNICAL" | "FEEDBACK" | "OTHER";
+                            /** @enum {string} */
+                            priority: "LOW" | "NORMAL" | "HIGH" | "URGENT";
+                            /** @enum {string} */
+                            status: "OPEN" | "IN_PROGRESS" | "WAITING_ON_USER" | "RESOLVED" | "CLOSED";
+                            /** @enum {string} */
+                            source: "APP" | "CONTACT_FORM" | "SYSTEM";
+                            requester: {
+                                id: string | null;
+                                name: string;
+                                email: string | null;
+                                role: string | null;
+                            };
+                            assignee: {
+                                id: string;
+                                name: string;
+                            } | null;
+                            sla: {
+                                /** @enum {string} */
+                                state: "ok" | "due_soon" | "breached" | "paused" | "done";
+                                /** @enum {string|null} */
+                                phase: "first_response" | "resolution" | null;
+                                dueAt: string | null;
+                                ageHours: number;
+                            };
+                            escalatedAt: string | null;
+                            reopenedCount: number;
+                            csatRating: number | null;
+                            messageCount: number;
+                            lastMessageAt: string;
+                            waitingOnUs: boolean;
+                            createdAt: string;
+                            contactPhone: string | null;
+                            escalationReason: string | null;
+                            firstResponseAt: string | null;
+                            resolvedAt: string | null;
+                            csatComment: string | null;
+                            mergedIntoId: string | null;
+                            requesterAccount: {
+                                status: string;
+                                createdAt: string;
+                                mfaEnabled: boolean;
+                                hospitals: string[];
+                                otherTickets: {
+                                    id: string;
+                                    reference: string;
+                                    subject: string;
+                                    /** @enum {string} */
+                                    status: "OPEN" | "IN_PROGRESS" | "WAITING_ON_USER" | "RESOLVED" | "CLOSED";
+                                    createdAt: string;
+                                }[];
+                            } | null;
+                            context: {
+                                encounter: {
+                                    id: string;
+                                    title: string;
+                                    status: string;
+                                    triageLevel: string | null;
+                                    createdAt: string;
+                                    hospital: string | null;
+                                    doctor: string | null;
+                                } | null;
+                                payment: {
+                                    id: string;
+                                    amountKobo: number;
+                                    status: string;
+                                    reference: string;
+                                    paidAt: string | null;
+                                    createdAt: string;
+                                } | null;
+                            };
+                            messages: {
+                                id: string;
+                                /** @enum {string} */
+                                authorType: "USER" | "STAFF" | "SYSTEM";
+                                authorName: string;
+                                body: string;
+                                createdAt: string;
+                                attachments: {
+                                    id: string;
+                                    mimeType: string;
+                                    sizeBytes: number;
+                                }[];
+                            }[];
+                            notes: {
+                                id: string;
+                                author: string;
+                                body: string;
+                                createdAt: string;
+                            }[];
+                            history: {
+                                action: string;
+                                actor: string | null;
+                                at: string;
+                                metadata?: unknown;
+                            }[];
+                        };
+                    };
+                };
+                /** @description Validation error */
+                400: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content?: never;
+                };
+                /** @description Not signed in */
+                401: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content?: never;
+                };
+                /** @description Not allowed */
+                403: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content?: never;
+                };
+            };
+        };
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        /** Change status, priority, category or assignee */
+        patch: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    id: string;
+                };
+                cookie?: never;
+            };
+            requestBody?: {
+                content: {
+                    "application/json": {
+                        /** @enum {string} */
+                        status?: "OPEN" | "IN_PROGRESS" | "WAITING_ON_USER" | "RESOLVED" | "CLOSED";
+                        /** @enum {string} */
+                        priority?: "LOW" | "NORMAL" | "HIGH" | "URGENT";
+                        /** @enum {string} */
+                        category?: "CONSULTATION" | "PAYMENT" | "REFUND" | "ACCOUNT" | "SECURITY" | "PRIVACY" | "DOCTOR_CONDUCT" | "HOSPITAL" | "VERIFICATION" | "TECHNICAL" | "FEEDBACK" | "OTHER";
+                        /** Format: uuid */
+                        assignedToId?: string | null;
+                    };
+                };
+            };
+            responses: {
+                /** @description Success */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            id: string;
+                            reference: string;
+                            subject: string;
+                            /** @enum {string} */
+                            category: "CONSULTATION" | "PAYMENT" | "REFUND" | "ACCOUNT" | "SECURITY" | "PRIVACY" | "DOCTOR_CONDUCT" | "HOSPITAL" | "VERIFICATION" | "TECHNICAL" | "FEEDBACK" | "OTHER";
+                            /** @enum {string} */
+                            priority: "LOW" | "NORMAL" | "HIGH" | "URGENT";
+                            /** @enum {string} */
+                            status: "OPEN" | "IN_PROGRESS" | "WAITING_ON_USER" | "RESOLVED" | "CLOSED";
+                            /** @enum {string} */
+                            source: "APP" | "CONTACT_FORM" | "SYSTEM";
+                            requester: {
+                                id: string | null;
+                                name: string;
+                                email: string | null;
+                                role: string | null;
+                            };
+                            assignee: {
+                                id: string;
+                                name: string;
+                            } | null;
+                            sla: {
+                                /** @enum {string} */
+                                state: "ok" | "due_soon" | "breached" | "paused" | "done";
+                                /** @enum {string|null} */
+                                phase: "first_response" | "resolution" | null;
+                                dueAt: string | null;
+                                ageHours: number;
+                            };
+                            escalatedAt: string | null;
+                            reopenedCount: number;
+                            csatRating: number | null;
+                            messageCount: number;
+                            lastMessageAt: string;
+                            waitingOnUs: boolean;
+                            createdAt: string;
+                            contactPhone: string | null;
+                            escalationReason: string | null;
+                            firstResponseAt: string | null;
+                            resolvedAt: string | null;
+                            csatComment: string | null;
+                            mergedIntoId: string | null;
+                            requesterAccount: {
+                                status: string;
+                                createdAt: string;
+                                mfaEnabled: boolean;
+                                hospitals: string[];
+                                otherTickets: {
+                                    id: string;
+                                    reference: string;
+                                    subject: string;
+                                    /** @enum {string} */
+                                    status: "OPEN" | "IN_PROGRESS" | "WAITING_ON_USER" | "RESOLVED" | "CLOSED";
+                                    createdAt: string;
+                                }[];
+                            } | null;
+                            context: {
+                                encounter: {
+                                    id: string;
+                                    title: string;
+                                    status: string;
+                                    triageLevel: string | null;
+                                    createdAt: string;
+                                    hospital: string | null;
+                                    doctor: string | null;
+                                } | null;
+                                payment: {
+                                    id: string;
+                                    amountKobo: number;
+                                    status: string;
+                                    reference: string;
+                                    paidAt: string | null;
+                                    createdAt: string;
+                                } | null;
+                            };
+                            messages: {
+                                id: string;
+                                /** @enum {string} */
+                                authorType: "USER" | "STAFF" | "SYSTEM";
+                                authorName: string;
+                                body: string;
+                                createdAt: string;
+                                attachments: {
+                                    id: string;
+                                    mimeType: string;
+                                    sizeBytes: number;
+                                }[];
+                            }[];
+                            notes: {
+                                id: string;
+                                author: string;
+                                body: string;
+                                createdAt: string;
+                            }[];
+                            history: {
+                                action: string;
+                                actor: string | null;
+                                at: string;
+                                metadata?: unknown;
+                            }[];
+                        };
+                    };
+                };
+                /** @description Validation error */
+                400: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content?: never;
+                };
+                /** @description Not signed in */
+                401: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content?: never;
+                };
+                /** @description Not allowed */
+                403: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content?: never;
+                };
+            };
+        };
+        trace?: never;
+    };
+    "/api/v1/admin/support/tickets/{id}/reply": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Reply to the requester (they’re notified in the app and by email, without the message text). Sets the status (default: waiting on the requester). */
+        post: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    id: string;
+                };
+                cookie?: never;
+            };
+            requestBody?: {
+                content: {
+                    "application/json": {
+                        body: string;
+                        /** @enum {string} */
+                        status?: "OPEN" | "IN_PROGRESS" | "WAITING_ON_USER" | "RESOLVED" | "CLOSED";
+                        attachmentIds?: string[];
+                        /** Format: uuid */
+                        cannedReplyId?: string;
+                    };
+                };
+            };
+            responses: {
+                /** @description Success */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            id: string;
+                            reference: string;
+                            subject: string;
+                            /** @enum {string} */
+                            category: "CONSULTATION" | "PAYMENT" | "REFUND" | "ACCOUNT" | "SECURITY" | "PRIVACY" | "DOCTOR_CONDUCT" | "HOSPITAL" | "VERIFICATION" | "TECHNICAL" | "FEEDBACK" | "OTHER";
+                            /** @enum {string} */
+                            priority: "LOW" | "NORMAL" | "HIGH" | "URGENT";
+                            /** @enum {string} */
+                            status: "OPEN" | "IN_PROGRESS" | "WAITING_ON_USER" | "RESOLVED" | "CLOSED";
+                            /** @enum {string} */
+                            source: "APP" | "CONTACT_FORM" | "SYSTEM";
+                            requester: {
+                                id: string | null;
+                                name: string;
+                                email: string | null;
+                                role: string | null;
+                            };
+                            assignee: {
+                                id: string;
+                                name: string;
+                            } | null;
+                            sla: {
+                                /** @enum {string} */
+                                state: "ok" | "due_soon" | "breached" | "paused" | "done";
+                                /** @enum {string|null} */
+                                phase: "first_response" | "resolution" | null;
+                                dueAt: string | null;
+                                ageHours: number;
+                            };
+                            escalatedAt: string | null;
+                            reopenedCount: number;
+                            csatRating: number | null;
+                            messageCount: number;
+                            lastMessageAt: string;
+                            waitingOnUs: boolean;
+                            createdAt: string;
+                            contactPhone: string | null;
+                            escalationReason: string | null;
+                            firstResponseAt: string | null;
+                            resolvedAt: string | null;
+                            csatComment: string | null;
+                            mergedIntoId: string | null;
+                            requesterAccount: {
+                                status: string;
+                                createdAt: string;
+                                mfaEnabled: boolean;
+                                hospitals: string[];
+                                otherTickets: {
+                                    id: string;
+                                    reference: string;
+                                    subject: string;
+                                    /** @enum {string} */
+                                    status: "OPEN" | "IN_PROGRESS" | "WAITING_ON_USER" | "RESOLVED" | "CLOSED";
+                                    createdAt: string;
+                                }[];
+                            } | null;
+                            context: {
+                                encounter: {
+                                    id: string;
+                                    title: string;
+                                    status: string;
+                                    triageLevel: string | null;
+                                    createdAt: string;
+                                    hospital: string | null;
+                                    doctor: string | null;
+                                } | null;
+                                payment: {
+                                    id: string;
+                                    amountKobo: number;
+                                    status: string;
+                                    reference: string;
+                                    paidAt: string | null;
+                                    createdAt: string;
+                                } | null;
+                            };
+                            messages: {
+                                id: string;
+                                /** @enum {string} */
+                                authorType: "USER" | "STAFF" | "SYSTEM";
+                                authorName: string;
+                                body: string;
+                                createdAt: string;
+                                attachments: {
+                                    id: string;
+                                    mimeType: string;
+                                    sizeBytes: number;
+                                }[];
+                            }[];
+                            notes: {
+                                id: string;
+                                author: string;
+                                body: string;
+                                createdAt: string;
+                            }[];
+                            history: {
+                                action: string;
+                                actor: string | null;
+                                at: string;
+                                metadata?: unknown;
+                            }[];
+                        };
+                    };
+                };
+                /** @description Validation error */
+                400: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content?: never;
+                };
+                /** @description Not signed in */
+                401: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content?: never;
+                };
+                /** @description Not allowed */
+                403: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content?: never;
+                };
+            };
+        };
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/admin/support/tickets/{id}/notes": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Add an internal note (staff only; never shown to the requester) */
+        post: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    id: string;
+                };
+                cookie?: never;
+            };
+            requestBody?: {
+                content: {
+                    "application/json": {
+                        body: string;
+                    };
+                };
+            };
+            responses: {
+                /** @description Success */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            id: string;
+                            reference: string;
+                            subject: string;
+                            /** @enum {string} */
+                            category: "CONSULTATION" | "PAYMENT" | "REFUND" | "ACCOUNT" | "SECURITY" | "PRIVACY" | "DOCTOR_CONDUCT" | "HOSPITAL" | "VERIFICATION" | "TECHNICAL" | "FEEDBACK" | "OTHER";
+                            /** @enum {string} */
+                            priority: "LOW" | "NORMAL" | "HIGH" | "URGENT";
+                            /** @enum {string} */
+                            status: "OPEN" | "IN_PROGRESS" | "WAITING_ON_USER" | "RESOLVED" | "CLOSED";
+                            /** @enum {string} */
+                            source: "APP" | "CONTACT_FORM" | "SYSTEM";
+                            requester: {
+                                id: string | null;
+                                name: string;
+                                email: string | null;
+                                role: string | null;
+                            };
+                            assignee: {
+                                id: string;
+                                name: string;
+                            } | null;
+                            sla: {
+                                /** @enum {string} */
+                                state: "ok" | "due_soon" | "breached" | "paused" | "done";
+                                /** @enum {string|null} */
+                                phase: "first_response" | "resolution" | null;
+                                dueAt: string | null;
+                                ageHours: number;
+                            };
+                            escalatedAt: string | null;
+                            reopenedCount: number;
+                            csatRating: number | null;
+                            messageCount: number;
+                            lastMessageAt: string;
+                            waitingOnUs: boolean;
+                            createdAt: string;
+                            contactPhone: string | null;
+                            escalationReason: string | null;
+                            firstResponseAt: string | null;
+                            resolvedAt: string | null;
+                            csatComment: string | null;
+                            mergedIntoId: string | null;
+                            requesterAccount: {
+                                status: string;
+                                createdAt: string;
+                                mfaEnabled: boolean;
+                                hospitals: string[];
+                                otherTickets: {
+                                    id: string;
+                                    reference: string;
+                                    subject: string;
+                                    /** @enum {string} */
+                                    status: "OPEN" | "IN_PROGRESS" | "WAITING_ON_USER" | "RESOLVED" | "CLOSED";
+                                    createdAt: string;
+                                }[];
+                            } | null;
+                            context: {
+                                encounter: {
+                                    id: string;
+                                    title: string;
+                                    status: string;
+                                    triageLevel: string | null;
+                                    createdAt: string;
+                                    hospital: string | null;
+                                    doctor: string | null;
+                                } | null;
+                                payment: {
+                                    id: string;
+                                    amountKobo: number;
+                                    status: string;
+                                    reference: string;
+                                    paidAt: string | null;
+                                    createdAt: string;
+                                } | null;
+                            };
+                            messages: {
+                                id: string;
+                                /** @enum {string} */
+                                authorType: "USER" | "STAFF" | "SYSTEM";
+                                authorName: string;
+                                body: string;
+                                createdAt: string;
+                                attachments: {
+                                    id: string;
+                                    mimeType: string;
+                                    sizeBytes: number;
+                                }[];
+                            }[];
+                            notes: {
+                                id: string;
+                                author: string;
+                                body: string;
+                                createdAt: string;
+                            }[];
+                            history: {
+                                action: string;
+                                actor: string | null;
+                                at: string;
+                                metadata?: unknown;
+                            }[];
+                        };
+                    };
+                };
+                /** @description Validation error */
+                400: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content?: never;
+                };
+                /** @description Not signed in */
+                401: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content?: never;
+                };
+                /** @description Not allowed */
+                403: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content?: never;
+                };
+            };
+        };
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/admin/support/tickets/{id}/merge": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Merge this ticket (a duplicate) into another open ticket from the same person */
+        post: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    id: string;
+                };
+                cookie?: never;
+            };
+            requestBody?: {
+                content: {
+                    "application/json": {
+                        intoReference: string;
+                    };
+                };
+            };
+            responses: {
+                /** @description Success */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            survivorId: string;
+                            messagesMoved: number;
+                        };
+                    };
+                };
+                /** @description Validation error */
+                400: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content?: never;
+                };
+                /** @description Not signed in */
+                401: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content?: never;
+                };
+                /** @description Not allowed */
+                403: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content?: never;
+                };
+            };
+        };
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/admin/support/tickets/bulk": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Assign, prioritise or close up to 100 tickets at once */
+        post: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path?: never;
+                cookie?: never;
+            };
+            requestBody?: {
+                content: {
+                    "application/json": {
+                        ticketIds: string[];
+                        /** @enum {string} */
+                        action: "assign" | "unassign" | "close" | "resolve" | "priority";
+                        /** Format: uuid */
+                        assignedToId?: string;
+                        /** @enum {string} */
+                        priority?: "LOW" | "NORMAL" | "HIGH" | "URGENT";
+                    };
+                };
+            };
+            responses: {
+                /** @description Success */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            updated: number;
+                            skipped: {
+                                id: string;
+                                reason: string;
+                            }[];
+                        };
+                    };
+                };
+                /** @description Validation error */
+                400: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content?: never;
+                };
+                /** @description Not signed in */
+                401: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content?: never;
+                };
+                /** @description Not allowed */
+                403: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content?: never;
+                };
+            };
+        };
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/admin/support/agents": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** People who can be assigned tickets, with their open load */
+        get: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path?: never;
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description Success */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            id: string;
+                            name: string;
+                            role: string;
+                            open: number;
+                        }[];
+                    };
+                };
+                /** @description Validation error */
+                400: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content?: never;
+                };
+                /** @description Not signed in */
+                401: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content?: never;
+                };
+                /** @description Not allowed */
+                403: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content?: never;
+                };
+            };
+        };
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/admin/support/canned-replies": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Saved replies (most used first). Placeholders: {{first_name}}, {{reference}}, {{agent_name}} */
+        get: {
+            parameters: {
+                query?: {
+                    category?: "CONSULTATION" | "PAYMENT" | "REFUND" | "ACCOUNT" | "SECURITY" | "PRIVACY" | "DOCTOR_CONDUCT" | "HOSPITAL" | "VERIFICATION" | "TECHNICAL" | "FEEDBACK" | "OTHER";
+                    q?: string;
+                };
+                header?: never;
+                path?: never;
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description Success */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            placeholders: string[];
+                            items: {
+                                id: string;
+                                title: string;
+                                body: string;
+                                /** @enum {string|null} */
+                                category: "CONSULTATION" | "PAYMENT" | "REFUND" | "ACCOUNT" | "SECURITY" | "PRIVACY" | "DOCTOR_CONDUCT" | "HOSPITAL" | "VERIFICATION" | "TECHNICAL" | "FEEDBACK" | "OTHER" | null;
+                                useCount: number;
+                                createdBy: string;
+                                updatedAt: string;
+                            }[];
+                        };
+                    };
+                };
+                /** @description Validation error */
+                400: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content?: never;
+                };
+                /** @description Not signed in */
+                401: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content?: never;
+                };
+                /** @description Not allowed */
+                403: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content?: never;
+                };
+            };
+        };
+        put?: never;
+        /** Save a reply for reuse */
+        post: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path?: never;
+                cookie?: never;
+            };
+            requestBody?: {
+                content: {
+                    "application/json": {
+                        title: string;
+                        body: string;
+                        /** @enum {string|null} */
+                        category?: "CONSULTATION" | "PAYMENT" | "REFUND" | "ACCOUNT" | "SECURITY" | "PRIVACY" | "DOCTOR_CONDUCT" | "HOSPITAL" | "VERIFICATION" | "TECHNICAL" | "FEEDBACK" | "OTHER" | null;
+                    };
+                };
+            };
+            responses: {
+                /** @description Success */
+                201: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            id: string;
+                            title: string;
+                            body: string;
+                            /** @enum {string|null} */
+                            category: "CONSULTATION" | "PAYMENT" | "REFUND" | "ACCOUNT" | "SECURITY" | "PRIVACY" | "DOCTOR_CONDUCT" | "HOSPITAL" | "VERIFICATION" | "TECHNICAL" | "FEEDBACK" | "OTHER" | null;
+                            useCount: number;
+                            createdBy: string;
+                            updatedAt: string;
+                        };
+                    };
+                };
+                /** @description Validation error */
+                400: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content?: never;
+                };
+                /** @description Not signed in */
+                401: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content?: never;
+                };
+                /** @description Not allowed */
+                403: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content?: never;
+                };
+            };
+        };
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/admin/support/canned-replies/{id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post?: never;
+        /** Delete a saved reply */
+        delete: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    id: string;
+                };
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description Success */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            /** @enum {boolean} */
+                            ok: true;
+                        };
+                    };
+                };
+                /** @description Validation error */
+                400: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content?: never;
+                };
+                /** @description Not signed in */
+                401: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content?: never;
+                };
+                /** @description Not allowed */
+                403: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content?: never;
+                };
+            };
+        };
+        options?: never;
+        head?: never;
+        /** Edit a saved reply */
+        patch: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    id: string;
+                };
+                cookie?: never;
+            };
+            requestBody?: {
+                content: {
+                    "application/json": {
+                        title?: string;
+                        body?: string;
+                        /** @enum {string|null} */
+                        category?: "CONSULTATION" | "PAYMENT" | "REFUND" | "ACCOUNT" | "SECURITY" | "PRIVACY" | "DOCTOR_CONDUCT" | "HOSPITAL" | "VERIFICATION" | "TECHNICAL" | "FEEDBACK" | "OTHER" | null;
+                    };
+                };
+            };
+            responses: {
+                /** @description Success */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            id: string;
+                            title: string;
+                            body: string;
+                            /** @enum {string|null} */
+                            category: "CONSULTATION" | "PAYMENT" | "REFUND" | "ACCOUNT" | "SECURITY" | "PRIVACY" | "DOCTOR_CONDUCT" | "HOSPITAL" | "VERIFICATION" | "TECHNICAL" | "FEEDBACK" | "OTHER" | null;
+                            useCount: number;
+                            createdBy: string;
+                            updatedAt: string;
+                        };
+                    };
+                };
+                /** @description Validation error */
+                400: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content?: never;
+                };
+                /** @description Not signed in */
+                401: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content?: never;
+                };
+                /** @description Not allowed */
+                403: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content?: never;
+                };
+            };
+        };
+        trace?: never;
+    };
+    "/api/v1/admin/support/canned-replies/{id}/render": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Fill a saved reply’s placeholders for a ticket */
+        post: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    id: string;
+                };
+                cookie?: never;
+            };
+            requestBody?: {
+                content: {
+                    "application/json": {
+                        /** Format: uuid */
+                        ticketId: string;
+                    };
+                };
+            };
+            responses: {
+                /** @description Success */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            id: string;
+                            title: string;
+                            body: string;
+                        };
+                    };
+                };
+                /** @description Validation error */
+                400: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content?: never;
+                };
+                /** @description Not signed in */
+                401: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content?: never;
+                };
+                /** @description Not allowed */
+                403: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content?: never;
+                };
+            };
+        };
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/admin/support/metrics": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Support desk performance: volume, response and resolution times (p50/p90), SLA, reopen rate, satisfaction, by category and agent, backlog age */
+        get: {
+            parameters: {
+                query?: {
+                    period?: "today" | "last_7" | "last_30" | "last_90" | "month" | "quarter" | "year" | "custom";
+                    from?: string;
+                    to?: string;
+                    compare?: "none" | "previous_period" | "previous_year";
+                    groupBy?: "auto" | "day" | "week" | "month";
+                };
+                header?: never;
+                path?: never;
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description Success */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            range: {
+                                /** @enum {string} */
+                                period: "today" | "last_7" | "last_30" | "last_90" | "month" | "quarter" | "year" | "custom";
+                                from: string;
+                                to: string;
+                                days: number;
+                                /** @enum {string} */
+                                groupBy: "day" | "week" | "month";
+                                /** @enum {string} */
+                                compare: "none" | "previous_period" | "previous_year";
+                                previousFrom: string | null;
+                                previousTo: string | null;
+                                /** @enum {string} */
+                                tz: "Africa/Lagos";
+                            };
+                            totals: {
+                                opened: {
+                                    current: number | null;
+                                    previous: number | null;
+                                    change: number | null;
+                                    changePct: number | null;
+                                };
+                                resolved: {
+                                    current: number | null;
+                                    previous: number | null;
+                                    change: number | null;
+                                    changePct: number | null;
+                                };
+                                slaBreachedPct: {
+                                    current: number | null;
+                                    previous: number | null;
+                                    change: number | null;
+                                    changePct: number | null;
+                                };
+                                reopenRatePct: {
+                                    current: number | null;
+                                    previous: number | null;
+                                    change: number | null;
+                                    changePct: number | null;
+                                };
+                                csatAverage: {
+                                    current: number | null;
+                                    previous: number | null;
+                                    change: number | null;
+                                    changePct: number | null;
+                                };
+                                csatResponses: {
+                                    current: number | null;
+                                    previous: number | null;
+                                    change: number | null;
+                                    changePct: number | null;
+                                };
+                                contactFormSharePct: {
+                                    current: number | null;
+                                    previous: number | null;
+                                    change: number | null;
+                                    changePct: number | null;
+                                };
+                            };
+                            firstResponseHours: {
+                                n: number;
+                                avg: number | null;
+                                p50: number | null;
+                                p90: number | null;
+                            };
+                            resolutionHours: {
+                                n: number;
+                                avg: number | null;
+                                p50: number | null;
+                                p90: number | null;
+                            };
+                            targets: {
+                                [key: string]: {
+                                    firstResponse: number;
+                                    resolution: number;
+                                };
+                            };
+                            series: {
+                                bucket: string;
+                                opened: number;
+                                resolved: number;
+                            }[];
+                            byCategory: {
+                                key: string;
+                                opened: number;
+                                resolved: number;
+                                breached: number;
+                                medianFirstResponseHours: number | null;
+                                csatAverage: number | null;
+                                label: string;
+                            }[];
+                            byAgent: {
+                                key: string;
+                                opened: number;
+                                resolved: number;
+                                breached: number;
+                                medianFirstResponseHours: number | null;
+                                csatAverage: number | null;
+                                name: string;
+                            }[];
+                            backlog: {
+                                open: number;
+                                waitingOnRequester: number;
+                                urgent: number;
+                                buckets: {
+                                    key: string;
+                                    label: string;
+                                    count: number;
+                                }[];
+                            };
+                            csatDistribution: {
+                                rating: number;
+                                count: number;
+                            }[];
+                        };
+                    };
+                };
+                /** @description Validation error */
+                400: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content?: never;
+                };
+                /** @description Not signed in */
+                401: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content?: never;
+                };
+                /** @description Not allowed */
+                403: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content?: never;
+                };
+            };
+        };
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/help": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Help centre home: categories with article counts, featured and most-read articles */
+        get: {
+            parameters: {
+                query?: {
+                    audience?: "EVERYONE" | "PATIENT" | "DOCTOR" | "HOSPITAL";
+                };
+                header?: never;
+                path?: never;
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description Success */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            categories: {
+                                key: string;
+                                label: string;
+                                description: string;
+                                articles: number;
+                            }[];
+                            featured: {
+                                id: string;
+                                slug: string;
+                                title: string;
+                                summary: string;
+                                category: string;
+                                audiences: ("EVERYONE" | "PATIENT" | "DOCTOR" | "HOSPITAL")[];
+                                featured: boolean;
+                                updatedAt: string;
+                            }[];
+                            popular: {
+                                id: string;
+                                slug: string;
+                                title: string;
+                                summary: string;
+                                category: string;
+                                audiences: ("EVERYONE" | "PATIENT" | "DOCTOR" | "HOSPITAL")[];
+                                featured: boolean;
+                                updatedAt: string;
+                            }[];
+                        };
+                    };
+                };
+                /** @description Validation error */
+                400: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content?: never;
+                };
+            };
+        };
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/help/articles": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Search or browse published articles */
+        get: {
+            parameters: {
+                query?: {
+                    q?: string;
+                    category?: "getting-started" | "health-checks" | "consultations" | "payments" | "account-security" | "privacy" | "doctors" | "hospitals";
+                    audience?: "EVERYONE" | "PATIENT" | "DOCTOR" | "HOSPITAL";
+                    limit?: number;
+                    track?: "0" | "1";
+                };
+                header?: never;
+                path?: never;
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description Success */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            id: string;
+                            slug: string;
+                            title: string;
+                            summary: string;
+                            category: string;
+                            audiences: ("EVERYONE" | "PATIENT" | "DOCTOR" | "HOSPITAL")[];
+                            featured: boolean;
+                            updatedAt: string;
+                        }[];
+                    };
+                };
+                /** @description Validation error */
+                400: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content?: never;
+                };
+            };
+        };
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/help/articles/{slug}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Read an article (counts a view) */
+        get: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    slug: string;
+                };
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description Success */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            id: string;
+                            slug: string;
+                            title: string;
+                            summary: string;
+                            category: string;
+                            audiences: ("EVERYONE" | "PATIENT" | "DOCTOR" | "HOSPITAL")[];
+                            featured: boolean;
+                            updatedAt: string;
+                            body: string;
+                            helpfulPct: number | null;
+                            related: {
+                                id: string;
+                                slug: string;
+                                title: string;
+                                summary: string;
+                                category: string;
+                                audiences: ("EVERYONE" | "PATIENT" | "DOCTOR" | "HOSPITAL")[];
+                                featured: boolean;
+                                updatedAt: string;
+                            }[];
+                        };
+                    };
+                };
+                /** @description Validation error */
+                400: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content?: never;
+                };
+            };
+        };
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/help/articles/{slug}/feedback": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Was this article helpful? (optional comment when it wasn’t) */
+        post: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    slug: string;
+                };
+                cookie?: never;
+            };
+            requestBody?: {
+                content: {
+                    "application/json": {
+                        helpful: boolean;
+                        comment?: string;
+                    };
+                };
+            };
+            responses: {
+                /** @description Success */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            /** @enum {boolean} */
+                            ok: true;
+                        };
+                    };
+                };
+                /** @description Validation error */
+                400: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content?: never;
+                };
+            };
+        };
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/admin/help/articles": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** All articles including drafts, with views and helpfulness */
+        get: {
+            parameters: {
+                query?: {
+                    status?: "DRAFT" | "PUBLISHED";
+                    category?: "getting-started" | "health-checks" | "consultations" | "payments" | "account-security" | "privacy" | "doctors" | "hospitals";
+                    q?: string;
+                };
+                header?: never;
+                path?: never;
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description Success */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            id: string;
+                            slug: string;
+                            title: string;
+                            summary: string;
+                            category: string;
+                            audiences: ("EVERYONE" | "PATIENT" | "DOCTOR" | "HOSPITAL")[];
+                            featured: boolean;
+                            updatedAt: string;
+                            body: string;
+                            /** @enum {string} */
+                            status: "DRAFT" | "PUBLISHED";
+                            sortOrder: number;
+                            views: number;
+                            helpfulYes: number;
+                            helpfulNo: number;
+                            publishedAt: string | null;
+                        }[];
+                    };
+                };
+                /** @description Validation error */
+                400: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content?: never;
+                };
+                /** @description Not signed in */
+                401: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content?: never;
+                };
+                /** @description Not allowed */
+                403: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content?: never;
+                };
+            };
+        };
+        put?: never;
+        /** Write an article */
+        post: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path?: never;
+                cookie?: never;
+            };
+            requestBody?: {
+                content: {
+                    "application/json": {
+                        slug: string;
+                        title: string;
+                        summary: string;
+                        body: string;
+                        /** @enum {string} */
+                        category: "getting-started" | "health-checks" | "consultations" | "payments" | "account-security" | "privacy" | "doctors" | "hospitals";
+                        audiences: ("EVERYONE" | "PATIENT" | "DOCTOR" | "HOSPITAL")[];
+                        /**
+                         * @default DRAFT
+                         * @enum {string}
+                         */
+                        status?: "DRAFT" | "PUBLISHED";
+                        /** @default false */
+                        featured?: boolean;
+                        /** @default 0 */
+                        sortOrder?: number;
+                    };
+                };
+            };
+            responses: {
+                /** @description Success */
+                201: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            id: string;
+                            slug: string;
+                            title: string;
+                            summary: string;
+                            category: string;
+                            audiences: ("EVERYONE" | "PATIENT" | "DOCTOR" | "HOSPITAL")[];
+                            featured: boolean;
+                            updatedAt: string;
+                            body: string;
+                            /** @enum {string} */
+                            status: "DRAFT" | "PUBLISHED";
+                            sortOrder: number;
+                            views: number;
+                            helpfulYes: number;
+                            helpfulNo: number;
+                            publishedAt: string | null;
+                        };
+                    };
+                };
+                /** @description Validation error */
+                400: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content?: never;
+                };
+                /** @description Not signed in */
+                401: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content?: never;
+                };
+                /** @description Not allowed */
+                403: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content?: never;
+                };
+            };
+        };
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/admin/help/articles/{id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** One article for editing, with recent reader comments */
+        get: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    id: string;
+                };
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description Success */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            id: string;
+                            slug: string;
+                            title: string;
+                            summary: string;
+                            category: string;
+                            audiences: ("EVERYONE" | "PATIENT" | "DOCTOR" | "HOSPITAL")[];
+                            featured: boolean;
+                            updatedAt: string;
+                            body: string;
+                            /** @enum {string} */
+                            status: "DRAFT" | "PUBLISHED";
+                            sortOrder: number;
+                            views: number;
+                            helpfulYes: number;
+                            helpfulNo: number;
+                            publishedAt: string | null;
+                            comments: {
+                                helpful: boolean;
+                                comment: string;
+                                createdAt: string;
+                            }[];
+                        };
+                    };
+                };
+                /** @description Validation error */
+                400: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content?: never;
+                };
+                /** @description Not signed in */
+                401: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content?: never;
+                };
+                /** @description Not allowed */
+                403: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content?: never;
+                };
+            };
+        };
+        put?: never;
+        post?: never;
+        /** Delete an article */
+        delete: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    id: string;
+                };
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description Success */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            /** @enum {boolean} */
+                            ok: true;
+                        };
+                    };
+                };
+                /** @description Validation error */
+                400: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content?: never;
+                };
+                /** @description Not signed in */
+                401: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content?: never;
+                };
+                /** @description Not allowed */
+                403: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content?: never;
+                };
+            };
+        };
+        options?: never;
+        head?: never;
+        /** Edit, publish or unpublish an article */
+        patch: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    id: string;
+                };
+                cookie?: never;
+            };
+            requestBody?: {
+                content: {
+                    "application/json": {
+                        slug?: string;
+                        title?: string;
+                        summary?: string;
+                        body?: string;
+                        /** @enum {string} */
+                        category?: "getting-started" | "health-checks" | "consultations" | "payments" | "account-security" | "privacy" | "doctors" | "hospitals";
+                        audiences?: ("EVERYONE" | "PATIENT" | "DOCTOR" | "HOSPITAL")[];
+                        /**
+                         * @default DRAFT
+                         * @enum {string}
+                         */
+                        status?: "DRAFT" | "PUBLISHED";
+                        /** @default false */
+                        featured?: boolean;
+                        /** @default 0 */
+                        sortOrder?: number;
+                    };
+                };
+            };
+            responses: {
+                /** @description Success */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            id: string;
+                            slug: string;
+                            title: string;
+                            summary: string;
+                            category: string;
+                            audiences: ("EVERYONE" | "PATIENT" | "DOCTOR" | "HOSPITAL")[];
+                            featured: boolean;
+                            updatedAt: string;
+                            body: string;
+                            /** @enum {string} */
+                            status: "DRAFT" | "PUBLISHED";
+                            sortOrder: number;
+                            views: number;
+                            helpfulYes: number;
+                            helpfulNo: number;
+                            publishedAt: string | null;
+                        };
+                    };
+                };
+                /** @description Validation error */
+                400: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content?: never;
+                };
+                /** @description Not signed in */
+                401: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content?: never;
+                };
+                /** @description Not allowed */
+                403: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content?: never;
+                };
+            };
+        };
+        trace?: never;
+    };
+    "/api/v1/admin/help/insights": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** What people search for and don’t find, and which articles aren’t helping (last 30 days) */
+        get: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path?: never;
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description Success */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            searches: number;
+                            zeroResultRatePct: number | null;
+                            topSearches: {
+                                query: string;
+                                count: number;
+                                avgResults: number;
+                            }[];
+                            noResults: {
+                                query: string;
+                                count: number;
+                            }[];
+                            leastHelpful: {
+                                id: string;
+                                title: string;
+                                views: number;
+                                helpfulPct: number;
+                                votes: number;
+                            }[];
+                            mostRead: {
+                                id: string;
+                                title: string;
+                                views: number;
+                            }[];
+                        };
+                    };
                 };
                 /** @description Validation error */
                 400: {

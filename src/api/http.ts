@@ -1,26 +1,21 @@
+import { Alert, Platform } from 'react-native';
+import * as FileSystem from 'expo-file-system/legacy';
+import * as Sharing from 'expo-sharing';
 import createClient, { type Middleware } from 'openapi-fetch';
 import type { paths } from './schema';
 import { API_URL } from '../config';
+import type { Me } from '../types/api';
+import { ApiError, type ErrorBody } from './errors';
 import { secure } from './secureStore';
 
+/**
+ * The HTTP client: session tokens, automatic refresh, the typed API client, uploads and downloads.
+ * Endpoint calls live in src/services; screens never call this directly.
+ */
+export const API_ORIGIN = API_URL;
 const REFRESH_KEY = 'sd.refresh';
 let accessToken: string | null = null;
 export const getAccessToken = () => accessToken;
-
-type Json<P extends keyof paths, M extends keyof paths[P], S extends number = 200> = paths[P][M] extends {
-  responses: { [K in S]: { content: { 'application/json': infer T } } };
-}
-  ? T
-  : never;
-export type Me = Json<'/api/v1/me', 'get'>;
-export type EncounterDetail = Json<'/api/v1/encounters/{id}', 'get'>;
-export type EncounterSummary = Json<'/api/v1/encounters', 'get'>[number];
-export type Message = Json<'/api/v1/encounters/{id}/messages', 'get'>[number];
-export type SendResult = Json<'/api/v1/encounters/{id}/messages', 'post'>;
-export type QueueItem = Json<'/api/v1/clinical/queue', 'get'>[number];
-export type CallCredentials = Json<'/api/v1/clinical/calls/{id}/join', 'post'>;
-export type PatientProfile = Json<'/api/v1/me/patient-profile', 'get'>;
-export type TriageLevel = 'RED' | 'ORANGE' | 'YELLOW' | 'GREEN';
 
 export interface SessionPayload {
   accessToken: string;
@@ -38,7 +33,7 @@ export const onSessionChange = (l: Listener) => {
   };
 };
 
-/** Store a new session from login / MFA / refresh. Native clients receive the refresh token in the body. */
+/** Store a new session from login / two-step / refresh. Native clients receive the refresh token in the body. */
 export async function saveSession(s: SessionPayload) {
   accessToken = s.accessToken;
   if (s.refreshToken) await secure.set(REFRESH_KEY, s.refreshToken);
@@ -96,28 +91,11 @@ const fetchWithRefresh: typeof fetch = async (input, init) => {
 export const api = createClient<paths>({ baseUrl: API_URL, fetch: fetchWithRefresh });
 api.use(auth);
 
-export class ApiError extends Error {
-  constructor(public status: number, public code: string, message: string, public details?: unknown) {
-    super(message);
-  }
-}
-interface ErrorBody { error?: { code?: string; message?: string; details?: unknown } }
+/** A file on the device (voice note, photo, video, screenshot). */
+export interface LocalFile { uri: string; name: string; type: string }
 
-export function unwrap<T>(r: { data?: T; error?: unknown; response: Response }): T {
-  if (r.error !== undefined || !r.response.ok) {
-    const e = (r.error ?? {}) as ErrorBody;
-    throw new ApiError(r.response.status, e.error?.code ?? 'ERROR', e.error?.message ?? 'Something went wrong. Please try again.', e.error?.details);
-  }
-  return r.data as T;
-}
-
-export function firstFieldError(err: unknown): string | null {
-  if (!(err instanceof ApiError) || !Array.isArray(err.details)) return null;
-  return (err.details as { message?: string }[])[0]?.message ?? null;
-}
-
-/** Multipart upload from a local file URI (voice note, photo). */
-export async function uploadFile<T>(path: string, file: { uri: string; name: string; type: string }, fields: Record<string, string>): Promise<T> {
+/** Multipart upload from a local file URI. */
+export async function uploadFile<T>(path: string, file: LocalFile, fields: Record<string, string> = {}): Promise<T> {
   const form = new FormData();
   for (const [k, v] of Object.entries(fields)) form.append(k, v);
   if (typeof window !== 'undefined' && file.uri.startsWith('blob:')) {
@@ -131,6 +109,19 @@ export async function uploadFile<T>(path: string, file: { uri: string; name: str
   return body;
 }
 
-export async function fileUrl(attachmentId: string) {
-  return unwrap(await api.GET('/api/v1/files/{id}/url', { params: { path: { id: attachmentId } } })).url;
+/**
+ * Download an authenticated file (prescription PDF, data export) to the app's cache and open the system
+ * share / viewer sheet. The copy is deleted from the cache afterwards.
+ */
+export async function shareAuthenticatedFile(path: string, filename: string, mimeType: string) {
+  if (Platform.OS === 'web') {
+    const res = await fetch(`${API_URL}${path}`, { headers: { Authorization: `Bearer ${accessToken}` } });
+    window.open(URL.createObjectURL(await res.blob()), '_blank');
+    return;
+  }
+  const target = `${FileSystem.cacheDirectory}${filename}`;
+  const r = await FileSystem.downloadAsync(`${API_URL}${path}`, target, { headers: { Authorization: `Bearer ${accessToken}` } });
+  if (r.status !== 200) return Alert.alert('Download failed', 'Please try again.');
+  await Sharing.shareAsync(r.uri, { mimeType, dialogTitle: filename });
+  await FileSystem.deleteAsync(r.uri, { idempotent: true });
 }

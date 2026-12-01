@@ -1,1 +1,1 @@
-export { HospitalCases as default } from '../../src/screens/main';
+export { HospitalCases as default } from '../../src/screens/hospital';

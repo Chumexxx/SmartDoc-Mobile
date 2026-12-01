@@ -1,1 +1,1 @@
-export { Profile as default } from '../../src/screens/main';
+export { Profile as default } from '../../src/screens/profile';

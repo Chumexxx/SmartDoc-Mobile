@@ -1,1 +1,1 @@
-export { PatientRecord as default } from '../../src/screens/main';
+export { PatientRecord as default } from '../../src/screens/doctor';
