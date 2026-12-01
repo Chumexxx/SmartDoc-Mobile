@@ -11,6 +11,10 @@ export const encountersService = {
   sendText: async (id: string, text: string, idempotencyKey?: string) => unwrap(await api.POST('/api/v1/encounters/{id}/messages', { params: { path: { id } }, body: { text, idempotencyKey } })),
   /** Voice note, photo or video (multipart). */
   sendAttachment: (id: string, file: LocalFile, fields: Record<string, string>) => uploadFile<Json<'/api/v1/encounters/{id}/attachments', 'post'>>(`/api/v1/encounters/${id}/attachments`, file, fields),
+  /** Which voice features the server has switched on (speech recognition for talking, natural voices for replies). */
+  voice: async () => unwrap(await api.GET('/api/v1/encounters/voice')),
+  /** A short-lived link to a reply read aloud. Throws ApiError SPEECH_UNAVAILABLE when there is no server voice. */
+  speech: async (id: string, messageId: string) => unwrap(await api.POST('/api/v1/encounters/{id}/messages/{messageId}/speech', { params: { path: { id, messageId } } })),
   markRead: async (id: string) => unwrap(await api.POST('/api/v1/encounters/{id}/read', { params: { path: { id } } })),
   requestDoctor: async (id: string) => unwrap(await api.POST('/api/v1/encounters/{id}/request-doctor', { params: { path: { id } } })),
   close: async (id: string, reason?: string) => unwrap(await api.POST('/api/v1/encounters/{id}/close', { params: { path: { id } }, body: reason ? { reason } : {} })),

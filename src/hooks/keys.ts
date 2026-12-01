@@ -14,6 +14,7 @@ export const keys = {
   encounters: { all: ['encounters'] as const, list: (filter: unknown) => ['encounters', filter] as const },
   encounter: (id: string) => ['encounter', id] as const,
   messages: (id: string) => ['messages', id] as const,
+  voice: ['voice-capabilities'] as const,
   queue: ['queue'] as const,
   summary: (encounterId: string) => ['summary', encounterId] as const,
   encounterPrescriptions: (encounterId: string) => ['rx', encounterId] as const,
