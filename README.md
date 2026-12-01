@@ -27,7 +27,7 @@ npm run web:preview       # quick UI preview in a browser at http://localhost:80
 
 **API URL.** The default is `http://10.0.2.2:4000` on the Android emulator and `http://localhost:4000` elsewhere. For a physical phone or production, set `EXPO_PUBLIC_API_URL`, for example `http://192.168.1.20:4000` or `https://api.smartdoc.ng`.
 
-**Demo accounts.** Run `npm run db:seed` in SmartDoc-BE; the logins are in `SmartDoc-BE/.seed-credentials.json`.
+**Demo accounts.** Run `npm run db:seed` in SmartDoc-BE; the logins are in `SmartDoc-BE/DEMO_ACCOUNTS.md` (git-ignored, one shared password that changes on each run). Two-step verification is off on demo accounts.
 
 ## Scripts
 
@@ -48,36 +48,41 @@ npm run web:preview       # quick UI preview in a browser at http://localhost:80
   - payment;
   - voice and video calls with the doctor;
   - appointments, prescriptions, the medical profile and per-hospital consent;
-  - data export.
+  - data export and account deletion.
 - **Doctors:**
   - queue and on/off duty;
   - accepting cases, chat and calls;
   - the case sheet: AI handover note, triage override, prescribing;
   - schedule;
-  - **patient records**: the whole history from every hospital, with the access basis and when access ends.
-- **Hospitals:** live dashboard, cases, consenting patients. **Managers** also get the Team tab for invitations and the roster.
+  - **patient records**: the whole history from every hospital, with the access basis and when access ends;
+  - **My hospitals** (Profile): several hospitals on one account, leave any, join another by invitation.
+- **Hospitals:** live dashboard, cases, consenting patients, and the Doctors tab: active and former doctors, licence checks, removing access with a reason, invitations (doctors and co-administrators), settings, and closing the hospital.
 - **Admins:**
   - a home screen with 7-, 30- or 90-day KPIs and their change against the previous period;
   - response times (median and share within the triage target) and the live queue;
   - the needs-attention queue with *on time / due soon / overdue* badges;
-  - verification, users and the audit trail.
+  - verification (including closing a hospital), users and the audit trail;
+  - the **support desk**: queue views, each request with replies, saved replies, internal notes, status, priority and assignment, plus a performance summary.
 
-  The full analytics suite and CSV exports are on the web console.
+  The full analytics suite, CSV exports, bulk desk actions and the help-centre editor are on the web console.
+- **Everyone:** two-step verification (optional, with recovery codes), Help & support (help centre, requests with attachments, replies, rating), and a contact form when signed out.
 
 ## Project layout
 
-| Area | Files |
+Screens never call the API directly: `screens/` → `hooks/` (React Query) → `services/` → `api/http.ts`. The services, hooks and types match the web app's.
+
+| Folder | What lives there |
 |---|---|
-| Screens and tabs (file-based routing) | `app/`, `app/(tabs)/_layout.tsx` (which tabs each role sees) |
-| Screen implementations | `src/screens/main.tsx`, `src/screens/consultation.tsx`, `src/screens/auth.tsx` |
-| API client and generated types | `src/api/client.ts`, `src/api/schema.d.ts` |
-| Session and secure token storage | `src/auth/` |
-| Offline cache (SQLCipher) and outbox | `src/offline/db.ts`, `src/offline/outbox.ts` |
-| Calls (LiveKit) and the ringing sheet | `src/calls/` |
-| Push notifications | `src/push.ts` |
-| Realtime (Socket.IO) | `src/realtime.tsx` |
-| Design system | `src/ui/` |
-| Translations | `src/i18n/` |
+| `app/` | File-based routes; `app/(tabs)/_layout.tsx` decides which tabs each role sees |
+| `src/screens/` | Screens by area: auth, patient, doctor, hospital, admin (incl. the support desk), profile, support and help, consultation |
+| `src/components/` | Shared pieces: sheets, chips, rows, Markdown, two-step forms and recovery codes |
+| `src/hooks/` | Queries and mutations; `offline.ts` falls back to the on-device cache when there's no signal |
+| `src/services/` | Every endpoint call, grouped by area |
+| `src/api/` | `http.ts` (client, session, uploads, downloads), `errors.ts`, generated `schema.d.ts` |
+| `src/types/` | Shared API types |
+| `src/offline/` | Encrypted cache and the message outbox |
+| `src/calls/`, `src/push.ts`, `src/realtime.tsx` | LiveKit calls, push notifications, Socket.IO |
+| `src/ui/`, `src/i18n/` | Design system; translations |
 
 ## Offline
 
