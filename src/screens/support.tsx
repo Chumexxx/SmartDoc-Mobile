@@ -13,6 +13,23 @@ import { BackLink, Chips, SectionTitle, errAlert, useDebounced } from '../compon
 import { Markdown } from '../components/Markdown';
 import { Button, Card, Empty, ErrorText, Field, H1, Loader, Pill, Screen, Sub, T, colors, fmtDateTime, naira, timeAgo } from '../ui';
 
+/**
+ * Says what's missing instead of silently disabling the send button (screenshots are optional).
+ * Returns true when something is missing, so `explainMissing(f) || send()` only sends a complete form.
+ */
+function explainMissing(f: { category: string; subject: string; message: string; name?: string; email?: string }, contact = false): boolean {
+  const missing = [
+    contact && !f.name?.trim() ? 'your name' : null,
+    contact && !f.email?.trim() ? 'your email' : null,
+    !f.category ? 'what it is about' : null,
+    f.subject.trim().length < 4 ? `a subject of at least 4 characters (${f.subject.trim().length}/4)` : null,
+    f.message.trim().length < 2 ? 'what happened' : null,
+  ].filter(Boolean);
+  if (!missing.length) return false;
+  Alert.alert('Almost there', `Please add ${missing.join(', ')}. Screenshots are optional.`);
+  return true;
+}
+
 // ─── Shared bits ───────────────────────────────────────────────────────────
 
 /** Support handles accounts and payments, not medical emergencies — said plainly wherever people write to us. */
@@ -180,7 +197,7 @@ export function NewTicket() {
       <Button title="Attach a screenshot" variant="secondary" loading={upload.isPending} onPress={() => void attach()} />
       {files.map((x) => <View key={x.id} style={{ flexDirection: 'row', justifyContent: 'space-between', paddingVertical: 4 }}><T size={13}>📎 {x.name}</T><Pressable onPress={() => setFiles(files.filter((y) => y.id !== x.id))}><T size={13} color={colors.red}>Remove</T></Pressable></View>)}
       {emergency && <View style={{ backgroundColor: colors.red, borderRadius: 10, padding: 12, marginTop: 12 }}><T color={colors.white} size={13}><T color={colors.white} size={13} weight="bold">This sounds urgent. </T>{emergency}</T></View>}
-      <Button title="Send request" style={{ marginTop: 16 }} loading={open.isPending} disabled={!f.category || f.subject.trim().length < 4 || f.message.trim().length < 2} onPress={() => open.mutate({
+      <Button title="Send request" style={{ marginTop: 16 }} loading={open.isPending} onPress={() => explainMissing(f) || open.mutate({
         category: f.category as never, subject: f.subject.trim(), message: f.message.trim(),
         encounterId: wants.has('consultation') && f.encounterId ? f.encounterId : undefined,
         paymentId: wants.has('payment') && f.paymentId ? f.paymentId : undefined,
@@ -343,7 +360,7 @@ export function Contact() {
       </View>
       <Field label="Subject" value={f.subject} onChangeText={(v) => setF({ ...f, subject: v })} />
       <Field label="Message" value={f.message} onChangeText={(v) => setF({ ...f, message: v })} multiline hint="Never include card numbers, passwords or one-time codes." />
-      <Button title="Send message" loading={send.isPending} disabled={!f.name || !f.email || !f.category || f.subject.trim().length < 4 || f.message.trim().length < 2} onPress={() => send.mutate({ ...f, category: f.category as never, phone: f.phone || undefined })} />
+      <Button title="Send message" loading={send.isPending} onPress={() => explainMissing(f, true) || send.mutate({ ...f, category: f.category as never, phone: f.phone || undefined })} />
       <ContactCard />
     </Screen>
   );

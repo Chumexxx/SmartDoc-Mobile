@@ -51,7 +51,16 @@ function VideoMessage({ attachmentId }: { attachmentId: string }) {
 
 function Bubble({ m, mine, onListen, speaking }: { m: Message; mine: boolean; onListen?: (m: Message) => void; speaking?: boolean }) {
   const { t } = useTranslation();
-  if (m.senderType === 'SYSTEM') return <View style={{ alignSelf: 'center', backgroundColor: colors.surface, padding: 10, borderRadius: 8, marginVertical: 6, maxWidth: '90%' }}><T size={12} color={colors.muted} style={{ textAlign: 'center' }}>{m.text}</T></View>;
+  if (m.senderType === 'SYSTEM') {
+    return (
+      <View style={{ alignSelf: 'center', alignItems: 'center', backgroundColor: colors.surface, padding: 10, borderRadius: 8, marginVertical: 6, maxWidth: '90%' }}>
+        <T size={12} color={colors.muted} style={{ textAlign: 'center' }}>{m.text}</T>
+        {/* Saved call recordings */}
+        {m.attachment && m.type === 'VOICE_NOTE' && <VoiceNote attachmentId={m.attachment.id} />}
+        {m.attachment && m.type === 'VIDEO' && <VideoMessage attachmentId={m.attachment.id} />}
+      </View>
+    );
+  }
   return (
     <View style={{ alignItems: mine ? 'flex-end' : 'flex-start', marginVertical: 5 }}>
       {!mine && <T size={11} color={colors.muted}>{m.senderType === 'AI' ? t('chat.assistant') : m.senderType === 'DOCTOR' ? 'Doctor' : 'Patient'}</T>}

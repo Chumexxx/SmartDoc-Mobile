@@ -10,6 +10,7 @@ import { clinicalService } from '../services/care.service';
 import { useRealtime } from '../realtime';
 import { T, colors } from '../ui';
 import { callEvents } from './events';
+import { RecordingControls } from './RecordingControls';
 
 interface Ringing { callId: string; type: 'AUDIO' | 'VIDEO'; from: { name: string } }
 
@@ -95,6 +96,7 @@ export function CallLayer() {
             <LiveKitRoom serverUrl={active.url} token={active.token} connect audio video={active.type === 'VIDEO'} options={{ adaptiveStream: { pixelDensity: 'screen' } }} onDisconnected={() => void end(active.callId)}>
               <Stage video={active.type === 'VIDEO'} />
             </LiveKitRoom>
+            <View style={{ paddingTop: 12 }}><RecordingControls call={active} /></View>
             <Pressable style={[s.big, { backgroundColor: colors.red, margin: 16 }]} onPress={() => void end(active.callId)}><T color={colors.white} weight="medium">{t('call.end')}</T></Pressable>
           </SafeAreaView>
         )}

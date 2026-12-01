@@ -6404,6 +6404,13 @@ export interface paths {
                             type: "AUDIO" | "VIDEO";
                             url: string;
                             token: string;
+                            recording: {
+                                callId: string;
+                                available: boolean;
+                                /** @enum {string} */
+                                status: "OFF" | "REQUESTED" | "DECLINED" | "RECORDING" | "PROCESSING" | "SAVED" | "FAILED";
+                                requestedById: string | null;
+                            };
                         };
                     };
                 };
@@ -6470,6 +6477,13 @@ export interface paths {
                             type: "AUDIO" | "VIDEO";
                             url: string;
                             token: string;
+                            recording: {
+                                callId: string;
+                                available: boolean;
+                                /** @enum {string} */
+                                status: "OFF" | "REQUESTED" | "DECLINED" | "RECORDING" | "PROCESSING" | "SAVED" | "FAILED";
+                                requestedById: string | null;
+                            };
                         };
                     };
                 };
@@ -6532,6 +6546,207 @@ export interface paths {
                         "application/json": {
                             /** @enum {boolean} */
                             ok: true;
+                        };
+                    };
+                };
+                /** @description Validation error */
+                400: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content?: never;
+                };
+                /** @description Not signed in */
+                401: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content?: never;
+                };
+                /** @description Not allowed */
+                403: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content?: never;
+                };
+            };
+        };
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/clinical/calls/{id}/recording": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Ask to record the call (counts as your consent). Recording starts only when the other person agrees. 503 RECORDING_UNAVAILABLE when not set up. */
+        post: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    id: string;
+                };
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description Success */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            callId: string;
+                            available: boolean;
+                            /** @enum {string} */
+                            status: "OFF" | "REQUESTED" | "DECLINED" | "RECORDING" | "PROCESSING" | "SAVED" | "FAILED";
+                            requestedById: string | null;
+                        };
+                    };
+                };
+                /** @description Validation error */
+                400: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content?: never;
+                };
+                /** @description Not signed in */
+                401: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content?: never;
+                };
+                /** @description Not allowed */
+                403: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content?: never;
+                };
+            };
+        };
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/clinical/calls/{id}/recording/respond": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Agree to (starts recording) or decline the other person’s request to record */
+        post: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    id: string;
+                };
+                cookie?: never;
+            };
+            requestBody?: {
+                content: {
+                    "application/json": {
+                        agree: boolean;
+                    };
+                };
+            };
+            responses: {
+                /** @description Success */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            callId: string;
+                            available: boolean;
+                            /** @enum {string} */
+                            status: "OFF" | "REQUESTED" | "DECLINED" | "RECORDING" | "PROCESSING" | "SAVED" | "FAILED";
+                            requestedById: string | null;
+                        };
+                    };
+                };
+                /** @description Validation error */
+                400: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content?: never;
+                };
+                /** @description Not signed in */
+                401: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content?: never;
+                };
+                /** @description Not allowed */
+                403: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content?: never;
+                };
+            };
+        };
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/clinical/calls/{id}/recording/stop": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Stop recording. The recording is saved, encrypted, in the consultation. */
+        post: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    id: string;
+                };
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description Success */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            callId: string;
+                            available: boolean;
+                            /** @enum {string} */
+                            status: "OFF" | "REQUESTED" | "DECLINED" | "RECORDING" | "PROCESSING" | "SAVED" | "FAILED";
+                            requestedById: string | null;
                         };
                     };
                 };

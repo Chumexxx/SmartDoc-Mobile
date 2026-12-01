@@ -40,6 +40,10 @@ export const clinicalService = {
   startCall: async (encounterId: string, type: 'AUDIO' | 'VIDEO') => unwrap(await api.POST('/api/v1/clinical/encounters/{id}/calls', { params: { path: { id: encounterId } }, body: { type } })),
   joinCall: async (callId: string) => unwrap(await api.POST('/api/v1/clinical/calls/{id}/join', { params: { path: { id: callId } } })),
   endCall: async (callId: string) => unwrap(await api.POST('/api/v1/clinical/calls/{id}/end', { params: { path: { id: callId } } })),
+  /** Ask to record (your consent); the other person must agree before anything is recorded. */
+  requestRecording: async (callId: string) => unwrap(await api.POST('/api/v1/clinical/calls/{id}/recording', { params: { path: { id: callId } } })),
+  respondToRecording: async (callId: string, agree: boolean) => unwrap(await api.POST('/api/v1/clinical/calls/{id}/recording/respond', { params: { path: { id: callId } }, body: { agree } })),
+  stopRecording: async (callId: string) => unwrap(await api.POST('/api/v1/clinical/calls/{id}/recording/stop', { params: { path: { id: callId } } })),
 
   myPatients: async (q?: string) => unwrap(await api.GET('/api/v1/clinical/patients', { params: { query: { q: q || undefined } } })),
   patientRecord: async (id: string) => unwrap(await api.GET('/api/v1/clinical/patients/{id}', { params: { path: { id } } })),
