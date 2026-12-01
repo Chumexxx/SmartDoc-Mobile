@@ -12,7 +12,8 @@ import { RealtimeProvider } from '../src/realtime';
 import { CallLayer } from '../src/calls/CallLayer';
 import { setupCalls } from '../src/calls/setup';
 import { ApiError } from '../src/api/errors';
-import { ErrorBoundary, initMonitoring, reportError, wrapRoot } from '../src/monitoring/sentry';
+import { initMonitoring, reportError, wrapRoot } from '../src/monitoring/sentry';
+import { ErrorBoundary } from '../src/monitoring/ErrorBoundary';
 import { CrashScreen } from '../src/components/CrashScreen';
 
 initMonitoring();
@@ -82,7 +83,7 @@ function RootLayout() {
   if (!fontsLoaded) return null;
   return (
     <SafeAreaProvider>
-      <ErrorBoundary fallback={({ eventId, resetError }) => <CrashScreen eventId={eventId} resetError={resetError} />}>
+      <ErrorBoundary fallback={({ resetError }) => <CrashScreen resetError={resetError} />}>
       <QueryClientProvider client={queryClient}>
         <AuthProvider>
           <RealtimeProvider>

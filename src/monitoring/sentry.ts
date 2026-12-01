@@ -51,4 +51,3 @@ export function reportError(err: unknown) {
 
 /** Wraps the root component so native crashes and JS errors are captured (a no-op wrapper when reporting is off). */
 export const wrapRoot = (C: () => React.JSX.Element | null) => (DSN ? Sentry.wrap(C) : C);
-export const ErrorBoundary = Sentry.ErrorBoundary;

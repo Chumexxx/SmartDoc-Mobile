@@ -101,7 +101,9 @@ Screens never call the API directly: `screens/` → `hooks/` (React Query) → `
 
 ## Calls
 
-Calls use LiveKit through `@livekit/react-native` and need a development or production build. In the browser preview, call buttons show a notice instead. An incoming call shows a ringing sheet in the app and arrives as a high-priority push notification when the app is in the background.
+Calls use LiveKit through `@livekit/react-native` and need a development or production build (`npx expo run:android`, `npx expo run:ios` or an EAS build).
+
+**Expo Go works for everything except calls.** Expo Go doesn't include the WebRTC native module, so the app detects that (`src/calls/support.ts`) and never loads LiveKit there. Starting or receiving a call shows a notice instead. Push notifications also need a development build on Android (SDK 53 and later), so the `expo-notifications` warnings in Expo Go are expected. An incoming call shows a ringing sheet in the app and arrives as a high-priority push notification when the app is in the background.
 
 ## Keeping the client in sync with the API
 
