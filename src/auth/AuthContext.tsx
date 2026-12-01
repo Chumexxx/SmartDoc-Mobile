@@ -1,6 +1,9 @@
 import { createContext, useCallback, useContext, useEffect, useMemo, useState, type ReactNode } from 'react';
 import { useQueryClient } from '@tanstack/react-query';
-import { api, clearSession, onSessionChange, refreshSession, saveSession, unwrap, type Me, type SessionPayload } from '../api/client';
+import { clearSession, onSessionChange, refreshSession, saveSession, type SessionPayload } from '../api/http';
+import type { Me } from '../types/api';
+import { meService } from '../services/me.service';
+import { authService } from '../services/auth.service';
 import { cache } from '../offline/db';
 import { registerForPush, unregisterPush } from '../push';
 import i18n from '../i18n';
@@ -60,10 +63,10 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     return () => clearInterval(id);
   }, [user]);
 
-  const reloadUser = useCallback(async () => setUser(unwrap(await api.GET('/api/v1/me'))), []);
+  const reloadUser = useCallback(async () => setUser(await meService.me()), []);
   const signOut = useCallback(async () => {
     await unregisterPush();
-    await api.POST('/api/v1/auth/logout').catch(() => undefined);
+    await authService.logout().catch(() => undefined);
     await clearSession();
     await cache.clear(); // remove cached health data from the device
     setUser(null);

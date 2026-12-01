@@ -1,1 +1,1 @@
-export { AdminUsers as default } from '../../src/screens/main';
+export { AdminUsers as default } from '../../src/screens/admin';

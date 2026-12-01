@@ -1,1 +1,1 @@
-export { Prescriptions as default } from '../../src/screens/main';
+export { Prescriptions as default } from '../../src/screens/patient';

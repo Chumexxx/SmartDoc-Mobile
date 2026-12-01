@@ -3,7 +3,7 @@ import { io, type Socket } from 'socket.io-client';
 import { useQueryClient } from '@tanstack/react-query';
 import NetInfo from '@react-native-community/netinfo';
 import { API_URL } from './config';
-import { getAccessToken } from './api/client';
+import { getAccessToken } from './api/http';
 import { useAuth } from './auth/AuthContext';
 import { outbox } from './offline/db';
 

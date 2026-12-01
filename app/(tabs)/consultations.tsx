@@ -1,1 +1,1 @@
-export { Consultations as default } from '../../src/screens/main';
+export { Consultations as default } from '../../src/screens/patient';

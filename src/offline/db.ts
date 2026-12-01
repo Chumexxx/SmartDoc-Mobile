@@ -3,7 +3,8 @@ import * as SQLite from 'expo-sqlite';
 import * as Crypto from 'expo-crypto';
 import { secure } from '../api/secureStore';
 import { MemoryOutboxStore, Outbox, type OutboxItem, type OutboxStore } from './outbox';
-import { ApiError, uploadFile, api, unwrap } from '../api/client';
+import { ApiError } from '../api/errors';
+import { encountersService } from '../services/care.service';
 
 /**
  * Local encrypted database (SQLCipher, key in SecureStore) holding the offline cache and outbox.
@@ -65,9 +66,9 @@ class SqliteOutboxStore implements OutboxStore {
 export const outbox = new Outbox(web ? new MemoryOutboxStore() : new SqliteOutboxStore(), async (item) => {
   try {
     if (item.kind === 'text') {
-      unwrap(await api.POST('/api/v1/encounters/{id}/messages', { params: { path: { id: item.encounterId } }, body: { text: item.text!, idempotencyKey: item.key } }));
+      await encountersService.sendText(item.encounterId, item.text!, item.key);
     } else {
-      await uploadFile(`/api/v1/encounters/${item.encounterId}/attachments`, { uri: item.fileUri!, name: item.kind === 'voice' ? 'voice-note.m4a' : item.kind === 'video' ? 'video.mp4' : 'photo.jpg', type: item.mimeType ?? 'application/octet-stream' }, {
+      await encountersService.sendAttachment(item.encounterId, { uri: item.fileUri!, name: item.kind === 'voice' ? 'voice-note.m4a' : item.kind === 'video' ? 'video.mp4' : 'photo.jpg', type: item.mimeType ?? 'application/octet-stream' }, {
         kind: item.kind,
         idempotencyKey: item.key,
         ...(item.durationSec ? { durationSec: String(item.durationSec) } : {}),

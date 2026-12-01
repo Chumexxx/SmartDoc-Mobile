@@ -1,1 +1,1 @@
-export { Appointments as default } from '../../src/screens/main';
+export { Appointments as default } from '../../src/screens/patient';
