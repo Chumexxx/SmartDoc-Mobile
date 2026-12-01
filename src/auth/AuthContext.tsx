@@ -7,6 +7,7 @@ import { authService } from '../services/auth.service';
 import { cache } from '../offline/db';
 import { registerForPush, unregisterPush } from '../push';
 import i18n from '../i18n';
+import { setMonitoringUser } from '../monitoring/sentry';
 
 interface AuthState {
   user: Me | null;
@@ -27,6 +28,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   const applySession = useCallback(async (s: SessionPayload) => {
     await saveSession(s);
     setUser(s.user);
+    setMonitoringUser({ id: s.user.id, role: s.user.role });
     setMfa(s.mfaSetupRequired);
     // Translations are for patients; everyone else uses English (the AI conversation keeps the patient's language).
     void i18n.changeLanguage(s.user.role === 'PATIENT' ? s.user.preferredLanguage : 'en');
@@ -49,6 +51,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
         setMfa(s.mfaSetupRequired);
       } else {
         setUser(null);
+        setMonitoringUser(null);
         qc.clear();
       }
     });
@@ -71,6 +74,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     await clearSession();
     await cache.clear(); // remove cached health data from the device
     setUser(null);
+    setMonitoringUser(null);
     qc.clear();
   }, [qc]);
 

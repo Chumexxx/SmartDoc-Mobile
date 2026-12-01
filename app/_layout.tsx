@@ -4,7 +4,7 @@ import { StatusBar } from 'expo-status-bar';
 import { useFonts } from 'expo-font';
 import * as SplashScreen from 'expo-splash-screen';
 import * as Notifications from 'expo-notifications';
-import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
+import { MutationCache, QueryCache, QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import { SafeAreaProvider } from 'react-native-safe-area-context';
 import '../src/i18n';
 import { AuthProvider, useAuth } from '../src/auth/AuthContext';
@@ -12,11 +12,23 @@ import { RealtimeProvider } from '../src/realtime';
 import { CallLayer } from '../src/calls/CallLayer';
 import { setupCalls } from '../src/calls/setup';
 import { ApiError } from '../src/api/errors';
+import { ErrorBoundary, initMonitoring, reportError, wrapRoot } from '../src/monitoring/sentry';
+import { CrashScreen } from '../src/components/CrashScreen';
 
+initMonitoring();
 setupCalls();
+
+/** Server errors are reported by the API itself; report only app bugs (not offline / network failures). */
+const reportUnexpected = (err: unknown) => {
+  if (err instanceof ApiError) return;
+  if (err instanceof TypeError && /network|fetch/i.test(err.message)) return;
+  reportError(err);
+};
 void SplashScreen.preventAutoHideAsync();
 
 const queryClient = new QueryClient({
+  queryCache: new QueryCache({ onError: reportUnexpected }),
+  mutationCache: new MutationCache({ onError: reportUnexpected }),
   defaultOptions: { queries: { staleTime: 15_000, retry: (n, e) => !(e instanceof ApiError && e.status < 500) && n < 2 } },
 });
 
@@ -61,7 +73,7 @@ function Gate() {
   );
 }
 
-export default function RootLayout() {
+function RootLayout() {
   const [fontsLoaded] = useFonts({
     'NeueMontreal-Regular': require('../assets/fonts/NeueMontreal-Regular.otf'),
     'NeueMontreal-Medium': require('../assets/fonts/NeueMontreal-Medium.otf'),
@@ -70,6 +82,7 @@ export default function RootLayout() {
   if (!fontsLoaded) return null;
   return (
     <SafeAreaProvider>
+      <ErrorBoundary fallback={({ eventId, resetError }) => <CrashScreen eventId={eventId} resetError={resetError} />}>
       <QueryClientProvider client={queryClient}>
         <AuthProvider>
           <RealtimeProvider>
@@ -78,6 +91,9 @@ export default function RootLayout() {
           </RealtimeProvider>
         </AuthProvider>
       </QueryClientProvider>
+      </ErrorBoundary>
     </SafeAreaProvider>
   );
 }
+
+export default wrapRoot(RootLayout);

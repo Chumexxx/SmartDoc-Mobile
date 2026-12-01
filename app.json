@@ -76,7 +76,8 @@
       "expo-font",
       "expo-splash-screen",
       "expo-sharing",
-      "expo-video"
+      "expo-video",
+      "@sentry/react-native"
     ],
     "extra": {
       "apiUrl": "http://10.0.2.2:4000"
