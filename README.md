@@ -27,6 +27,8 @@ npm run web:preview       # quick UI preview in a browser at http://localhost:80
 
 **API URL.** The default is `http://10.0.2.2:4000` on the Android emulator and `http://localhost:4000` elsewhere. For a physical phone or production, set `EXPO_PUBLIC_API_URL`, for example `http://192.168.1.20:4000` or `https://api.smartdoc.ng`.
 
+**Error reporting.** Set `EXPO_PUBLIC_SENTRY_DSN` for staging and production builds to report JavaScript errors and native crashes to Sentry (other settings are in `.env.example`). A crash shows a recovery screen with a reference id and the 112 emergency number. No screenshots, view hierarchy, request bodies, console output or URL query strings are sent, and users are identified by id and role only. To upload source maps from EAS builds, add `SENTRY_AUTH_TOKEN` as an EAS secret and allow `@sentry/cli`'s install script (`npm install-scripts approve @sentry/cli`).
+
 **Demo accounts.** Run `npm run db:seed` in SmartDoc-BE; the logins are in `SmartDoc-BE/DEMO_ACCOUNTS.md` (git-ignored, one shared password that changes on each run). Two-step verification is off on demo accounts.
 
 ## Scripts
@@ -99,7 +101,9 @@ Screens never call the API directly: `screens/` → `hooks/` (React Query) → `
 
 ## Calls
 
-Calls use LiveKit through `@livekit/react-native` and need a development or production build. In the browser preview, call buttons show a notice instead. An incoming call shows a ringing sheet in the app and arrives as a high-priority push notification when the app is in the background.
+Calls use LiveKit through `@livekit/react-native` and need a development or production build (`npx expo run:android`, `npx expo run:ios` or an EAS build).
+
+**Expo Go works for everything except calls.** Expo Go doesn't include the WebRTC native module, so the app detects that (`src/calls/support.ts`) and never loads LiveKit there. Starting or receiving a call shows a notice instead. Push notifications also need a development build on Android (SDK 53 and later), so the `expo-notifications` warnings in Expo Go are expected. An incoming call shows a ringing sheet in the app and arrives as a high-priority push notification when the app is in the background.
 
 ## Keeping the client in sync with the API
 

@@ -13,7 +13,11 @@ import type { Message, TriageLevel } from '../types/api';
 import { filesService } from '../services/files.service';
 import { encountersService, paymentsService } from '../services/care.service';
 import { keys } from '../hooks/keys';
-import { useAcceptCase, useCloseConsultation, useEncounter, useEncounterPrescriptions, useIssuePrescription, useMessages, useOverrideTriage, usePayForConsultation, useRequestDoctor, useStartCall, useSummary } from '../hooks/care';
+import { useAcceptCase, useCloseConsultation, useEncounter, useEncounterPrescriptions, useIssuePrescription, useMessages, useOverrideTriage, usePayForConsultation, useRequestDoctor, useStartCall, useSummary, useVoiceCapabilities } from '../hooks/care';
+import * as SecureStore from 'expo-secure-store';
+import { NoVoiceError, speak, stopSpeaking, type Lang } from './speech';
+
+const VOICE_REPLIES_KEY = 'smartdoc.voiceReplies';
 import { errAlert } from '../components/common';
 import { useMe } from '../auth/AuthContext';
 import { useRealtime } from '../realtime';
@@ -45,9 +49,18 @@ function VideoMessage({ attachmentId }: { attachmentId: string }) {
   return <VideoView player={player} style={{ width: 220, height: 280, borderRadius: 8, backgroundColor: '#000' }} nativeControls contentFit="contain" />;
 }
 
-function Bubble({ m, mine }: { m: Message; mine: boolean }) {
+function Bubble({ m, mine, onListen, speaking }: { m: Message; mine: boolean; onListen?: (m: Message) => void; speaking?: boolean }) {
   const { t } = useTranslation();
-  if (m.senderType === 'SYSTEM') return <View style={{ alignSelf: 'center', backgroundColor: colors.surface, padding: 10, borderRadius: 8, marginVertical: 6, maxWidth: '90%' }}><T size={12} color={colors.muted} style={{ textAlign: 'center' }}>{m.text}</T></View>;
+  if (m.senderType === 'SYSTEM') {
+    return (
+      <View style={{ alignSelf: 'center', alignItems: 'center', backgroundColor: colors.surface, padding: 10, borderRadius: 8, marginVertical: 6, maxWidth: '90%' }}>
+        <T size={12} color={colors.muted} style={{ textAlign: 'center' }}>{m.text}</T>
+        {/* Saved call recordings */}
+        {m.attachment && m.type === 'VOICE_NOTE' && <VoiceNote attachmentId={m.attachment.id} />}
+        {m.attachment && m.type === 'VIDEO' && <VideoMessage attachmentId={m.attachment.id} />}
+      </View>
+    );
+  }
   return (
     <View style={{ alignItems: mine ? 'flex-end' : 'flex-start', marginVertical: 5 }}>
       {!mine && <T size={11} color={colors.muted}>{m.senderType === 'AI' ? t('chat.assistant') : m.senderType === 'DOCTOR' ? 'Doctor' : 'Patient'}</T>}
@@ -58,6 +71,11 @@ function Bubble({ m, mine }: { m: Message; mine: boolean }) {
         {m.attachment && m.type === 'VIDEO' && <VideoMessage attachmentId={m.attachment.id} />}
         {m.transcript ? <T size={12} color={mine ? '#ddd' : colors.muted}>“{m.transcript}”</T> : null}
       </View>
+      {!mine && onListen && m.text && (m.senderType === 'AI' || m.senderType === 'DOCTOR') ? (
+        <Pressable onPress={() => onListen(m)} hitSlop={8} style={{ paddingVertical: 6, paddingHorizontal: 4 }} accessibilityRole="button">
+          <T size={13} weight="medium" color={colors.muted}>{speaking ? `■ ${t('chat.stopListening')}` : `🔊 ${t('chat.listen')}`}</T>
+        </Pressable>
+      ) : null}
       <T size={10} color={colors.muted}>{new Date(m.createdAt).toLocaleTimeString('en-NG', { hour: '2-digit', minute: '2-digit' })}</T>
     </View>
   );
@@ -78,6 +96,14 @@ export function Consultation() {
   const recStart = useRef(0);
   const list = useRef<FlatList<Message>>(null);
   const isDoctor = me.role === 'DOCTOR';
+  const isPatient = me.role === 'PATIENT';
+  // Patients who can't read comfortably can have every new reply read aloud (remembered on this phone).
+  const [voiceReplies, setVoiceReplies] = useState(false);
+  const [speakingId, setSpeakingId] = useState<string | null>(null);
+  const spokenUpTo = useRef<string>(new Date().toISOString());
+  const voice = useVoiceCapabilities();
+  useEffect(() => { void SecureStore.getItemAsync(VOICE_REPLIES_KEY).then((v) => setVoiceReplies(v === '1')); }, []);
+  useEffect(() => () => stopSpeaking(), []);
 
   // Cached on the device by the hooks, so the conversation is readable offline.
   const encounter = useEncounter(id);
@@ -96,6 +122,41 @@ export function Consultation() {
   }, [socket, id, qc]);
 
   useEffect(() => { if (messages.data?.length) void encountersService.markRead(id).catch(() => undefined); }, [id, messages.data?.length]);
+
+  function listen(m: Message) {
+    if (!m.text) return;
+    if (speakingId === m.id) {
+      stopSpeaking();
+      setSpeakingId(null);
+      return;
+    }
+    setSpeakingId(m.id);
+    speak(id, m.id, m.text, (encounter.data?.language ?? 'en') as Lang)
+      .catch((err: unknown) => Alert.alert('', err instanceof NoVoiceError ? t('chat.noVoice') : err instanceof Error ? err.message : 'Could not play the reply'))
+      .finally(() => setSpeakingId((cur) => (cur === m.id ? null : cur)));
+  }
+
+  function toggleVoiceReplies() {
+    const next = !voiceReplies;
+    setVoiceReplies(next);
+    spokenUpTo.current = new Date().toISOString();
+    void SecureStore.setItemAsync(VOICE_REPLIES_KEY, next ? '1' : '0');
+    if (!next) {
+      stopSpeaking();
+      setSpeakingId(null);
+    }
+  }
+
+  // Voice replies: read each new reply from the assistant aloud as it arrives (only ones newer than when it was switched on).
+  useEffect(() => {
+    if (!isPatient || !voiceReplies) return;
+    const latest = [...(messages.data ?? [])].reverse().find((m) => m.senderType === 'AI' && m.text);
+    if (latest && latest.createdAt > spokenUpTo.current) {
+      spokenUpTo.current = latest.createdAt;
+      listen(latest);
+    }
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [messages.data, voiceReplies, isPatient]);
 
   /** Everything goes through the outbox, so sending online and offline is the same code path. */
   async function queue(item: Omit<OutboxItem, 'createdAt' | 'attempts'>) {
@@ -164,6 +225,17 @@ export function Consultation() {
           <View style={{ flex: 1 }}><T weight="bold" numberOfLines={1}>{title}</T><View style={{ flexDirection: 'row', gap: 6, marginTop: 2 }}><StatusPill status={e.status} /><TriagePill level={e.triageLevel} /></View></View>
           {e.status === 'WITH_DOCTOR' && participant && (<><Pressable onPress={() => startCall.mutate('AUDIO')} style={{ padding: 6 }}><T size={20}>📞</T></Pressable><Pressable onPress={() => startCall.mutate('VIDEO')} style={{ padding: 6 }}><T size={20}>🎥</T></Pressable></>)}
           {me.role !== 'PATIENT' && <Pressable onPress={() => setPanel(true)} style={{ padding: 6 }}><T weight="medium" size={13}>Case</T></Pressable>}
+          {isPatient && e.status !== 'CLOSED' && (
+            <Pressable
+              onPress={toggleVoiceReplies}
+              accessibilityRole="switch"
+              accessibilityState={{ checked: voiceReplies }}
+              accessibilityLabel={t('chat.voiceReplies')}
+              style={{ paddingHorizontal: 10, paddingVertical: 6, borderRadius: 16, backgroundColor: voiceReplies ? colors.ink : colors.surface }}
+            >
+              <T size={16} color={voiceReplies ? colors.white : colors.ink}>{voiceReplies ? '🔊' : '🔈'}</T>
+            </Pressable>
+          )}
         </View>
 
         {e.triageLevel === 'RED' && e.status !== 'CLOSED' && me.role === 'PATIENT' && (
@@ -178,7 +250,8 @@ export function Consultation() {
           ref={list}
           data={messages.data ?? []}
           keyExtractor={(m) => m.id}
-          renderItem={({ item }) => <Bubble m={item} mine={item.senderId === me.id} />}
+          renderItem={({ item }) => <Bubble m={item} mine={item.senderId === me.id} onListen={isPatient ? listen : undefined} speaking={speakingId === item.id} />}
+          extraData={speakingId}
           contentContainerStyle={{ padding: 14 }}
           onContentSizeChange={() => list.current?.scrollToEnd({ animated: true })}
           ListFooterComponent={
@@ -189,6 +262,7 @@ export function Consultation() {
           }
         />
 
+        {isPatient && e.status === 'AI_INTAKE' && voice.data && <T size={12} color={colors.muted} style={{ textAlign: 'center', paddingHorizontal: 16, marginBottom: 6 }}>{voice.data.transcription ? t('chat.talkHint') : t('chat.talkHintNoStt')}</T>}
         {me.role === 'PATIENT' && e.status === 'AI_INTAKE' && <Button title={t('chat.askDoctor')} variant="secondary" style={{ alignSelf: 'center', minHeight: 36, marginBottom: 6 }} onPress={() => requestDoctor.mutate()} />}
         {me.role === 'PATIENT' && e.status === 'AWAITING_DOCTOR' && <T size={12} color={colors.muted} style={{ textAlign: 'center', marginBottom: 6 }}>{t('chat.waitingDoctor')}</T>}
         {me.role === 'PATIENT' && e.status === 'AWAITING_PAYMENT' && (

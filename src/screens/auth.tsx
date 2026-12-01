@@ -170,9 +170,48 @@ export function RegisterPatient() {
   );
 }
 
+type Facility = Awaited<ReturnType<typeof authService.searchFacilities>>[number];
+
+/** Hospitals register as a facility in Nigeria's Health Facility Registry; name, state and LGA come from the registry. */
+function FacilityPicker({ value, onChange }: { value: Facility | null; onChange: (f: Facility | null) => void }) {
+  const [q, setQ] = useState('');
+  const [debounced, setDebounced] = useState('');
+  useEffect(() => {
+    const id = setTimeout(() => setDebounced(q.trim()), 300);
+    return () => clearTimeout(id);
+  }, [q]);
+  const results = useQuery({ queryKey: keys.facilities(debounced), queryFn: () => authService.searchFacilities(debounced), enabled: debounced.length >= 2 });
+  if (value) {
+    return (
+      <View style={{ borderWidth: 1, borderColor: colors.ink, borderRadius: 12, padding: 14, marginBottom: 14 }}>
+        <T size={12} color={colors.muted}>Registering as</T>
+        <T weight="bold">{value.name}</T>
+        <T size={13} color={colors.muted}>{[value.lga, value.state].filter(Boolean).join(', ')} · {[value.ownership, value.facilityLevel].filter(Boolean).join(' · ')}</T>
+        <T size={12} color={colors.muted}>Facility code {value.facilityCode}</T>
+        <Pressable onPress={() => onChange(null)} style={{ marginTop: 6 }}><T size={13} style={{ textDecorationLine: 'underline' }}>Choose a different facility</T></Pressable>
+      </View>
+    );
+  }
+  return (
+    <View style={{ marginBottom: 14 }}>
+      <Field label="Find your hospital in the national facility registry" hint="Search by name or facility code. Only facilities in Nigeria's Health Facility Registry can register." value={q} onChangeText={setQ} autoCorrect={false} />
+      {debounced.length >= 2 && (results.isLoading ? <Loader /> : !results.data?.length ? (
+        <T size={13} color={colors.muted}>No facility matches “{debounced}”. Check the spelling, or contact SmartDoc support if it is missing.</T>
+      ) : results.data.map((f) => (
+        <Pressable key={f.facilityCode} disabled={!f.available} onPress={() => onChange(f)} style={{ paddingVertical: 10, borderBottomWidth: 1, borderColor: colors.line, opacity: f.available ? 1 : 0.55 }}>
+          <T weight="medium">{f.name}</T>
+          <T size={12} color={colors.muted}>{[f.lga, f.state].filter(Boolean).join(', ')} · {f.facilityCode}</T>
+          {!f.available && <T size={12} color={colors.red}>Already on SmartDoc or not active in the registry.</T>}
+        </Pressable>
+      )))}
+    </View>
+  );
+}
+
 export function RegisterHospital() {
   const [step, setStep] = useState(1);
-  const [h, setH] = useState({ name: '', registrationNumber: '', email: '', phone: '', state: '', address: '', specialties: '' });
+  const [facility, setFacility] = useState<Facility | null>(null);
+  const [h, setH] = useState({ email: '', phone: '', address: '', specialties: '' });
   const [emergency, setEmergency] = useState(false);
   const [a, setA] = useState({ firstName: '', lastName: '', email: '', password: '' });
   const [terms, setTerms] = useState(false);
@@ -181,19 +220,17 @@ export function RegisterHospital() {
   return (
     <Screen>
       <H1>{step === 1 ? 'Register your hospital' : 'Administrator account'}</H1>
-      <Sub>Step {step} of 2 · Hospitals are reviewed before receiving patients. You then invite your doctors.</Sub>
+      <Sub>Step {step} of 2 · SmartDoc checks every hospital before it can invite doctors or receive patients.</Sub>
       {error && <ErrorText error={new Error(error)} />}
       {step === 1 ? (
         <>
-          <Field label="Hospital name" value={h.name} onChangeText={(v) => setH({ ...h, name: v })} />
-          <Field label="Registration number" value={h.registrationNumber} onChangeText={(v) => setH({ ...h, registrationNumber: v })} />
+          <FacilityPicker value={facility} onChange={setFacility} />
           <Field label="Hospital email" value={h.email} onChangeText={(v) => setH({ ...h, email: v })} autoCapitalize="none" keyboardType="email-address" />
           <Field label="Phone" value={h.phone} onChangeText={(v) => setH({ ...h, phone: v })} keyboardType="phone-pad" />
-          <Field label="State" value={h.state} onChangeText={(v) => setH({ ...h, state: v })} />
           <Field label="Address" value={h.address} onChangeText={(v) => setH({ ...h, address: v })} />
           <Field label="Specialties (comma-separated)" value={h.specialties} onChangeText={(v) => setH({ ...h, specialties: v })} />
           <View style={{ flexDirection: 'row', gap: 12, alignItems: 'center', marginBottom: 20 }}><Switch value={emergency} onValueChange={setEmergency} /><T size={14}>24-hour emergency services</T></View>
-          <Button title="Continue" onPress={() => setStep(2)} disabled={!h.name || !h.registrationNumber || !h.email} />
+          <Button title="Continue" onPress={() => setStep(2)} disabled={!facility || !h.email} />
         </>
       ) : (
         <>
@@ -209,7 +246,7 @@ export function RegisterHospital() {
               setError(null);
               try {
                 await authService.registerHospital({
-                  hospital: { name: h.name, registrationNumber: h.registrationNumber, email: h.email, phone: h.phone || undefined, state: h.state || undefined, address: h.address || undefined, specialties: h.specialties.split(',').map((x) => x.trim()).filter(Boolean), emergencyServices: emergency },
+                  hospital: { facilityCode: facility!.facilityCode, email: h.email, phone: h.phone || undefined, address: h.address || undefined, specialties: h.specialties.split(',').map((x) => x.trim()).filter(Boolean), emergencyServices: emergency },
                   admin: a,
                   acceptTerms: true,
                 });

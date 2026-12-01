@@ -11,6 +11,10 @@ export const encountersService = {
   sendText: async (id: string, text: string, idempotencyKey?: string) => unwrap(await api.POST('/api/v1/encounters/{id}/messages', { params: { path: { id } }, body: { text, idempotencyKey } })),
   /** Voice note, photo or video (multipart). */
   sendAttachment: (id: string, file: LocalFile, fields: Record<string, string>) => uploadFile<Json<'/api/v1/encounters/{id}/attachments', 'post'>>(`/api/v1/encounters/${id}/attachments`, file, fields),
+  /** Which voice features the server has switched on (speech recognition for talking, natural voices for replies). */
+  voice: async () => unwrap(await api.GET('/api/v1/encounters/voice')),
+  /** A short-lived link to a reply read aloud. Throws ApiError SPEECH_UNAVAILABLE when there is no server voice. */
+  speech: async (id: string, messageId: string) => unwrap(await api.POST('/api/v1/encounters/{id}/messages/{messageId}/speech', { params: { path: { id, messageId } } })),
   markRead: async (id: string) => unwrap(await api.POST('/api/v1/encounters/{id}/read', { params: { path: { id } } })),
   requestDoctor: async (id: string) => unwrap(await api.POST('/api/v1/encounters/{id}/request-doctor', { params: { path: { id } } })),
   close: async (id: string, reason?: string) => unwrap(await api.POST('/api/v1/encounters/{id}/close', { params: { path: { id } }, body: reason ? { reason } : {} })),
@@ -36,6 +40,10 @@ export const clinicalService = {
   startCall: async (encounterId: string, type: 'AUDIO' | 'VIDEO') => unwrap(await api.POST('/api/v1/clinical/encounters/{id}/calls', { params: { path: { id: encounterId } }, body: { type } })),
   joinCall: async (callId: string) => unwrap(await api.POST('/api/v1/clinical/calls/{id}/join', { params: { path: { id: callId } } })),
   endCall: async (callId: string) => unwrap(await api.POST('/api/v1/clinical/calls/{id}/end', { params: { path: { id: callId } } })),
+  /** Ask to record (your consent); the other person must agree before anything is recorded. */
+  requestRecording: async (callId: string) => unwrap(await api.POST('/api/v1/clinical/calls/{id}/recording', { params: { path: { id: callId } } })),
+  respondToRecording: async (callId: string, agree: boolean) => unwrap(await api.POST('/api/v1/clinical/calls/{id}/recording/respond', { params: { path: { id: callId } }, body: { agree } })),
+  stopRecording: async (callId: string) => unwrap(await api.POST('/api/v1/clinical/calls/{id}/recording/stop', { params: { path: { id: callId } } })),
 
   myPatients: async (q?: string) => unwrap(await api.GET('/api/v1/clinical/patients', { params: { query: { q: q || undefined } } })),
   patientRecord: async (id: string) => unwrap(await api.GET('/api/v1/clinical/patients/{id}', { params: { path: { id } } })),

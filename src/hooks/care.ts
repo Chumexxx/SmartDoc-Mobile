@@ -10,6 +10,7 @@ import { cached } from './offline';
 export const useEncounters = (query: Query<'/api/v1/encounters', 'get'>, key: unknown = query) =>
   useQuery({ queryKey: keys.encounters.list(key), queryFn: cached(keys.encounters.list(key), () => encountersService.list(query)) });
 export const useEncounter = (id: string) => useQuery({ queryKey: keys.encounter(id), queryFn: cached(keys.encounter(id), () => encountersService.get(id)) });
+export const useVoiceCapabilities = () => useQuery({ queryKey: keys.voice, queryFn: () => encountersService.voice(), staleTime: Infinity });
 export const useMessages = (id: string) => useQuery({ queryKey: keys.messages(id), queryFn: cached(keys.messages(id), () => encountersService.messages(id, { limit: 200 })) });
 
 export const useStartConsultation = (opts?: MutationOpts<Awaited<ReturnType<typeof encountersService.start>>, Body<'/api/v1/encounters', 'post'>>) =>

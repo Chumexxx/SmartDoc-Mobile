@@ -15,6 +15,7 @@ export const pcm = {
     placeholder: 'Talk how your body dey…', record: 'Record voice note', stopRecording: 'Stop make e send', recording: 'E dey record…', aiTyping: 'SmartDoc dey think…', askDoctor: 'Talk to doctor',
     emergencyTitle: 'This one fit be emergency', emergencyBody: 'Go hospital emergency wey near you now or call 112. We don alert SmartDoc doctor.', call112: 'Call 112',
     waitingDoctor: 'We dey find doctor for you. We go tell you when e join.', pay: 'Pay now', closed: 'This consultation don close.', offline: 'Network no dey. Your message go send when network come back.',
+    listen: 'Hear am', stopListening: 'Stop', voiceReplies: 'Read the answer for me', talkHint: 'You no fit type? Press the microphone, talk how your body dey, then press am again make e send. SmartDoc go hear you and answer.',
   },
   call: { answer: 'Pick am', decline: 'No pick', end: 'End call' },
 };

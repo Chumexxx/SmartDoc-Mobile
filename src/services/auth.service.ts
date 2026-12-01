@@ -19,6 +19,9 @@ export const authService = {
   resetPassword: async (body: Body<'/api/v1/auth/password/reset', 'post'>) => unwrap(await api.POST('/api/v1/auth/password/reset', { body })),
   changePassword: async (currentPassword: string, newPassword: string) => unwrap(await api.POST('/api/v1/auth/password/change', { body: { currentPassword, newPassword } })),
 
+  /** The national health facility registry: hospitals register as one of these facilities. */
+  searchFacilities: async (q: string, state?: string) => unwrap(await api.GET('/api/v1/facilities', { params: { query: { q, state, limit: 10 } } })),
+
   invite: async (token: string) => unwrap(await api.GET('/api/v1/auth/invites/{token}', { params: { path: { token } } })),
   acceptInvite: async (token: string, body: Body<'/api/v1/auth/invites/{token}/accept', 'post'>) => unwrap(await api.POST('/api/v1/auth/invites/{token}/accept', { params: { path: { token } }, body })),
   /** Join a hospital with the account you're signed in to. */

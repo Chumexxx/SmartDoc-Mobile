@@ -37,6 +37,10 @@ export const en = {
     call112: 'Call 112', waitingDoctor: 'We’re finding a doctor for you. You’ll be notified when they join.', payToStart: 'Pay ₦{{amount}} to start your consultation',
     pay: 'Pay now', closed: 'This consultation is closed.', voiceNote: 'Voice note', photo: 'Photo', video: 'Video', you: 'You', assistant: 'SmartDoc assistant',
     offline: 'You’re offline. Messages will send when you reconnect.', voiceCall: 'Voice call', videoCall: 'Video call', micDenied: 'Allow microphone access to record.',
+    listen: 'Listen', stopListening: 'Stop', voiceReplies: 'Read replies aloud',
+    talkHint: 'Can’t type? Tap the microphone, say how you feel, and tap again to send. The assistant will listen and answer.',
+    talkHintNoStt: 'Voice notes reach your doctor. To talk to the assistant, please type, or ask for a doctor.',
+    noVoice: 'This phone has no voice for this language. Please read the reply instead.',
   },
   call: { incoming: 'Incoming {{type}} call', from: 'from {{name}}', answer: 'Answer', decline: 'Decline', end: 'End call', connecting: 'Connecting…', video: 'video', voice: 'voice' },
   profile: {

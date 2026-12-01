@@ -1,0 +1,35 @@
+# Every pull request into main must pass these checks before it can be merged (enforced by branch protection on main).
+name: CI
+
+on:
+  pull_request:
+    branches: [main]
+  push:
+    branches: [main]
+
+concurrency:
+  group: ci-${{ github.ref }}
+  cancel-in-progress: true
+
+permissions:
+  contents: read
+
+jobs:
+  check:
+    name: Type-check, tests and bundle
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+          cache: npm
+      - run: npm ci
+      - run: npm run typecheck
+      - run: npm test -- --ci
+      # Catches broken imports and native-only modules leaking into a platform (the JS bundle the app ships).
+      - name: Bundle for Android
+        run: npx expo export --platform android --output-dir dist-android
+      - name: Bundle for the web preview
+        run: npx expo export --platform web --output-dir dist-web
