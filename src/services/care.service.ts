@@ -71,3 +71,17 @@ export const paymentsService = {
   start: async (encounterId: string, callbackUrl?: string) => unwrap(await api.POST('/api/v1/payments/encounters/{id}', { params: { path: { id: encounterId } }, body: callbackUrl ? { callbackUrl } : {} })),
   check: async (reference: string) => unwrap(await api.GET('/api/v1/payments/{reference}', { params: { path: { reference } } })),
 };
+
+/** Follow-up care: medicine reminders and doctors' check-ins. */
+export const followUpCareService = {
+  medicines: async () => unwrap(await api.GET('/api/v1/me/medicines')),
+  taken: async (reminderId: string) => unwrap(await api.POST('/api/v1/me/medicines/reminders/{id}/taken', { params: { path: { id: reminderId } } })),
+  setReminders: async (prescriptionId: string, enabled: boolean) => unwrap(await api.POST('/api/v1/me/prescriptions/{id}/reminders', { params: { path: { id: prescriptionId } }, body: { enabled } })),
+  myCheckIns: async () => unwrap(await api.GET('/api/v1/me/follow-ups')),
+  answer: async (id: string, feeling: 'BETTER' | 'SAME' | 'WORSE', note?: string) =>
+    unwrap(await api.POST('/api/v1/me/follow-ups/{id}/respond', { params: { path: { id } }, body: { feeling, note: note || undefined, channel: 'MOBILE' } })),
+  schedule: async (encounterId: string, afterDays: number, note?: string) =>
+    unwrap(await api.POST('/api/v1/clinical/encounters/{id}/follow-ups', { params: { path: { id: encounterId } }, body: { afterDays, note: note || undefined } })),
+  forEncounter: async (encounterId: string) => unwrap(await api.GET('/api/v1/clinical/encounters/{id}/follow-ups', { params: { path: { id: encounterId } } })),
+  cancel: async (id: string) => unwrap(await api.POST('/api/v1/clinical/follow-ups/{id}/cancel', { params: { path: { id } } })),
+};

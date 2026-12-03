@@ -1,5 +1,5 @@
 import { useQuery } from '@tanstack/react-query';
-import { appointmentsService, clinicalService, doctorsService, encountersService, paymentsService } from '../services/care.service';
+import { appointmentsService, clinicalService, doctorsService, encountersService, followUpCareService, paymentsService } from '../services/care.service';
 import type { Body, Query } from '../types/api';
 import { keys } from './keys';
 import { useAction, type MutationOpts } from './mutation';
@@ -59,3 +59,15 @@ export const useAppointments = () => useQuery({ queryKey: keys.appointments, que
 export const useBookAppointment = (opts?: MutationOpts<unknown, Body<'/api/v1/appointments', 'post'>>) => useAction(appointmentsService.book, () => [keys.appointments, keys.slotsAll], opts);
 export const useChangeAppointment = (opts?: MutationOpts<unknown, { id: string; status: 'CANCELLED' | 'COMPLETED' | 'NO_SHOW' }>) =>
   useAction((v) => appointmentsService.change(v.id, v.status), () => [keys.appointments, keys.slotsAll], opts);
+
+// ─── Follow-up care ────────────────────────────────────────────────────────
+export const useMedicines = () => useQuery({ queryKey: keys.medicines, queryFn: cached(keys.medicines, followUpCareService.medicines) });
+export const useMarkTaken = (opts?: MutationOpts<unknown, string>) => useAction(followUpCareService.taken, () => [keys.medicines], opts);
+export const useSetReminders = (opts?: MutationOpts<unknown, { prescriptionId: string; enabled: boolean }>) =>
+  useAction((v) => followUpCareService.setReminders(v.prescriptionId, v.enabled), () => [keys.medicines, keys.prescriptions], opts);
+export const useCheckIns = () => useQuery({ queryKey: keys.checkIns, queryFn: followUpCareService.myCheckIns });
+export const useAnswerCheckIn = (opts?: MutationOpts<Awaited<ReturnType<typeof followUpCareService.answer>>, { id: string; feeling: 'BETTER' | 'SAME' | 'WORSE'; note?: string }>) =>
+  useAction((v) => followUpCareService.answer(v.id, v.feeling, v.note), () => [keys.checkIns], opts);
+export const useEncounterFollowUps = (encounterId: string) => useQuery({ queryKey: keys.encounterFollowUps(encounterId), queryFn: () => followUpCareService.forEncounter(encounterId) });
+export const useScheduleFollowUp = (encounterId: string, opts?: MutationOpts<unknown, { afterDays: number; note?: string }>) =>
+  useAction((v) => followUpCareService.schedule(encounterId, v.afterDays, v.note), () => [keys.encounterFollowUps(encounterId)], opts);

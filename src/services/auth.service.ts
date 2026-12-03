@@ -9,6 +9,12 @@ export const authService = {
   verifyEmail: async (email: string, code: string) => unwrap(await api.POST('/api/v1/auth/verify-email', { body: { email, code } })),
   resendVerification: async (email: string) => unwrap(await api.POST('/api/v1/auth/verify-email/resend', { body: { email } })),
 
+  // Patients: other ways to sign in
+  options: async () => unwrap(await api.GET('/api/v1/auth/options')),
+  phoneStart: async (phone: string) => unwrap(await api.POST('/api/v1/auth/phone/start', { body: { phone } })),
+  phoneVerify: async (phone: string, code: string) => unwrap(await api.POST('/api/v1/auth/phone/verify', { body: { phone, code } })),
+  social: async (provider: 'google' | 'apple', body: Body<'/api/v1/auth/oauth/{provider}', 'post'>) => unwrap(await api.POST('/api/v1/auth/oauth/{provider}', { params: { path: { provider } }, body })),
+
   login: async (email: string, password: string) => unwrap(await api.POST('/api/v1/auth/login', { body: { email, password } })),
   /** Second step: an authenticator code or a one-time recovery code. */
   loginMfa: async (mfaToken: string, factor: { code: string } | { recoveryCode: string }) => unwrap(await api.POST('/api/v1/auth/login/mfa', { body: { mfaToken, ...factor } })),

@@ -13,7 +13,7 @@ import type { Message, TriageLevel } from '../types/api';
 import { filesService } from '../services/files.service';
 import { encountersService, paymentsService } from '../services/care.service';
 import { keys } from '../hooks/keys';
-import { useAcceptCase, useCloseConsultation, useEncounter, useEncounterPrescriptions, useIssuePrescription, useMessages, useOverrideTriage, usePayForConsultation, useRequestDoctor, useStartCall, useSummary, useVoiceCapabilities } from '../hooks/care';
+import { useAcceptCase, useCloseConsultation, useEncounter, useEncounterPrescriptions, useIssuePrescription, useMessages, useEncounterFollowUps, useScheduleFollowUp, useOverrideTriage, usePayForConsultation, useRequestDoctor, useStartCall, useSummary, useVoiceCapabilities } from '../hooks/care';
 import * as SecureStore from 'expo-secure-store';
 import { NoVoiceError, speak, stopSpeaking, type Lang } from './speech';
 
@@ -300,9 +300,13 @@ function CasePanel({ open, onClose, encounterId, status, patientId }: { open: bo
   const rx = useEncounterPrescriptions(encounterId);
   const [level, setLevel] = useState<TriageLevel>('YELLOW');
   const [why, setWhy] = useState('');
-  const [item, setItem] = useState({ drugName: '', dose: '', frequency: '', durationDays: '' });
+  const [item, setItem] = useState({ drugName: '', dose: '', frequency: '', durationDays: '', timesPerDay: 0 });
+  const followUps = useEncounterFollowUps(encounterId);
+  const [afterDays, setAfterDays] = useState(3);
+  const [fuNote, setFuNote] = useState('');
+  const schedule = useScheduleFollowUp(encounterId, { onSuccess: () => setFuNote(''), onError: errAlert });
   const triage = useOverrideTriage(encounterId, { onSuccess: () => setWhy(''), onError: errAlert });
-  const issue = useIssuePrescription(encounterId, { onSuccess: () => setItem({ drugName: '', dose: '', frequency: '', durationDays: '' }), onError: errAlert });
+  const issue = useIssuePrescription(encounterId, { onSuccess: () => setItem({ drugName: '', dose: '', frequency: '', durationDays: '', timesPerDay: 0 }), onError: errAlert });
   const s = summary.data?.content;
   const list = (x: string[] | undefined) => (x?.length ? x.join('; ') : '—');
   return (
@@ -340,10 +344,33 @@ function CasePanel({ open, onClose, encounterId, status, patientId }: { open: bo
                 <Field label="Dose" value={item.dose} onChangeText={(v) => setItem({ ...item, dose: v })} placeholder="1 tablet" />
                 <Field label="Frequency" value={item.frequency} onChangeText={(v) => setItem({ ...item, frequency: v })} placeholder="twice daily" />
                 <Field label="Days" value={item.durationDays} onChangeText={(v) => setItem({ ...item, durationDays: v.replace(/\D/g, '') })} keyboardType="number-pad" />
-                <Button title="Issue prescription" disabled={!item.drugName || !item.dose || !item.frequency} loading={issue.isPending} onPress={() => issue.mutate({ items: [{ drugName: item.drugName, dose: item.dose, frequency: item.frequency, durationDays: item.durationDays ? Number(item.durationDays) : undefined }] })} />
+                <T size={13} weight="medium" style={{ marginBottom: 6 }}>Dose reminders</T>
+                <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 6, marginBottom: 12 }}>
+                  {[0, 1, 2, 3, 4].map((n) => (
+                    <Pressable key={n} onPress={() => setItem({ ...item, timesPerDay: n })} style={{ paddingHorizontal: 12, paddingVertical: 7, borderRadius: 16, backgroundColor: item.timesPerDay === n ? colors.ink : colors.surface }}>
+                      <T size={13} color={item.timesPerDay === n ? colors.white : colors.ink}>{n === 0 ? 'None' : `${n}× a day`}</T>
+                    </Pressable>
+                  ))}
+                </View>
+                <Button title="Issue prescription" disabled={!item.drugName || !item.dose || !item.frequency} loading={issue.isPending} onPress={() => issue.mutate({ items: [{ drugName: item.drugName, dose: item.dose, frequency: item.frequency, durationDays: item.durationDays ? Number(item.durationDays) : undefined, timesPerDay: item.timesPerDay && item.durationDays ? item.timesPerDay : undefined }] })} />
               </View>
             )}
           </Card>
+          {(status === 'WITH_DOCTOR' || status === 'CLOSED') && (
+            <Card>
+              <T weight="bold" style={{ marginBottom: 6 }}>Follow-up check-in</T>
+              {followUps.data?.map((f) => <T key={f.id} size={13}>• {f.status.toLowerCase()} · {fmtDateTime(f.dueAt)}{f.note ? ` · ${f.note}` : ''}</T>)}
+              <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 6, marginVertical: 8 }}>
+                {[1, 3, 7, 14, 30].map((d) => (
+                  <Pressable key={d} onPress={() => setAfterDays(d)} style={{ paddingHorizontal: 12, paddingVertical: 7, borderRadius: 16, backgroundColor: afterDays === d ? colors.ink : colors.surface }}>
+                    <T size={13} color={afterDays === d ? colors.white : colors.ink}>In {d} day{d > 1 ? 's' : ''}</T>
+                  </Pressable>
+                ))}
+              </View>
+              <Field label="Note for the patient (optional)" value={fuNote} onChangeText={setFuNote} />
+              <Button title="Schedule check-in" variant="secondary" loading={schedule.isPending} onPress={() => schedule.mutate({ afterDays, note: fuNote || undefined })} />
+            </Card>
+          )}
           <Button title="Open full patient record" variant="secondary" onPress={() => { onClose(); router.push(`/patient/${patientId}`); }} />
         </ScrollView>
       </SafeAreaView>

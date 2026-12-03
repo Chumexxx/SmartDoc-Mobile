@@ -27,6 +27,14 @@ npm run web:preview       # quick UI preview in a browser at http://localhost:80
 
 **API URL.** The default is `http://10.0.2.2:4000` on the Android emulator and `http://localhost:4000` elsewhere. For a physical phone or production, set `EXPO_PUBLIC_API_URL`, for example `http://192.168.1.20:4000` or `https://api.smartdoc.ng`.
 
+**Signing in without a password (patients).** The sign-in screen offers:
+- **Google:** set the `EXPO_PUBLIC_GOOGLE_*_CLIENT_ID` values; the same ids go in the API's `GOOGLE_CLIENT_IDS`.
+- **Apple:** iPhone only. It needs the "Sign in with Apple" capability on the app id; `usesAppleSignIn` is already set.
+- **Phone number:** the code arrives on WhatsApp or by SMS.
+- **A link to chat on WhatsApp.**
+
+Google and Apple sign-in need a development build. Patients also get a **Medicines** screen (dose reminders) and answer their doctor's **check-ins** from the home screen.
+
 **Error reporting.** Set `EXPO_PUBLIC_SENTRY_DSN` for staging and production builds to report JavaScript errors and native crashes to Sentry (other settings are in `.env.example`). A crash shows a recovery screen with a reference id and the 112 emergency number. No screenshots, view hierarchy, request bodies, console output or URL query strings are sent, and users are identified by id and role only. To upload source maps from EAS builds, add `SENTRY_AUTH_TOKEN` as an EAS secret and allow `@sentry/cli`'s install script (`npm install-scripts approve @sentry/cli`).
 
 **Demo accounts.** Run `npm run db:seed` in SmartDoc-BE; the logins are in `SmartDoc-BE/DEMO_ACCOUNTS.md` (git-ignored, one shared password that changes on each run). Two-step verification is off on demo accounts.

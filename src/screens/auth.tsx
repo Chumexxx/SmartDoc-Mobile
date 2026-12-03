@@ -9,6 +9,7 @@ import { useAuth } from '../auth/AuthContext';
 import { authService, mfaService } from '../services/auth.service';
 import { keys } from '../hooks/keys';
 import { AuthenticatorEnrol, RecoveryCodes } from '../components/security';
+import { SignInAlternatives } from './altSignIn';
 import { Button, ErrorText, Field, H1, Loader, Screen, Sub, T, colors } from '../ui';
 import i18n, { LANGUAGES } from '../i18n';
 
@@ -68,10 +69,11 @@ export function Welcome() {
 export function Login() {
   const { t } = useTranslation();
   const { applySession } = useAuth();
-  const params = useLocalSearchParams<{ next?: string }>();
+  const params = useLocalSearchParams<{ next?: string; mfaToken?: string }>();
   const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
-  const [mfaToken, setMfaToken] = useState<string | null>(null);
+  // Phone, Google or Apple sign-in hands over here when two-step verification is on.
+  const [mfaToken, setMfaToken] = useState<string | null>(params.mfaToken ?? null);
   const [useRecovery, setUseRecovery] = useState(false);
   const [code, setCode] = useState('');
   const [busy, setBusy] = useState(false);
@@ -132,6 +134,7 @@ export function Login() {
       )}
       <View style={{ flex: 1 }} />
       <Button title={mfaToken ? t('auth.verify') : t('auth.login')} loading={busy} onPress={() => void submit()} />
+      {!mfaToken && <SignInAlternatives />}
       {!mfaToken && <Pressable onPress={() => router.push('/help')} style={{ padding: 14 }}><T size={13} style={{ textAlign: 'center' }} color={colors.muted}>Need help signing in? <T size={13} weight="medium">Help centre</T></T></Pressable>}
     </Screen>
   );
@@ -337,7 +340,7 @@ export function AcceptInvite() {
   const as = doctor ? 'a doctor' : 'a hospital administrator';
 
   if (info.accountExists) {
-    const me = user?.email.toLowerCase() === info.email.toLowerCase();
+    const me = user?.email?.toLowerCase() === info.email.toLowerCase();
     return (
       <Screen>
         <H1>Join {info.hospitalName}</H1>
