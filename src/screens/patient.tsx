@@ -8,6 +8,7 @@ import { useAddSlots, useAppointments, useBookAppointment, useChangeAppointment,
 import { useMarkAllRead, useNotifications } from '../hooks/account';
 import { Chips, EncounterRow, SectionTitle, errAlert } from '../components/common';
 import { Button, Card, Empty, Field, H1, Loader, Pill, Screen, T, colors, fmtDateTime, timeAgo } from '../ui';
+import { CheckInBanner } from './care';
 
 export function PatientHome() {
   const me = useMe();
@@ -18,6 +19,7 @@ export function PatientHome() {
     <Screen>
       <T weight="bold" size={22}>{t('patient.greeting', { name: me.firstName })}</T>
       <T color={colors.muted} style={{ marginBottom: 16 }}>{t('patient.howAreYou')}</T>
+      <CheckInBanner />
       <Card style={{ flexDirection: 'row', alignItems: 'center', gap: 10, marginBottom: 24 }}>
         <View style={{ flex: 1 }}>
           <T weight="bold" size={20}>{t('patient.healthCheck')}</T>
@@ -28,7 +30,11 @@ export function PatientHome() {
       </Card>
       <T weight="bold" size={18} style={{ marginBottom: 6 }}>{t('patient.latest')}</T>
       {list.isLoading ? <Loader /> : !list.data?.length ? <Empty text={t('patient.noActivity')} /> : list.data.map((e) => <EncounterRow key={e.id} e={e} />)}
-      <Card style={{ marginTop: 24 }} onPress={() => router.push('/support')}>
+      <Card style={{ marginTop: 24 }} onPress={() => router.push('/medicines')}>
+        <T weight="bold">Medicines</T>
+        <T size={13} color={colors.muted}>Your dose reminders, and the doses you've taken.</T>
+      </Card>
+      <Card style={{ marginTop: 12 }} onPress={() => router.push('/support')}>
         <T weight="bold">Help & support</T>
         <T size={13} color={colors.muted}>Questions about payments, your account or privacy? Find answers or message us.</T>
       </Card>

@@ -292,7 +292,7 @@ export interface paths {
                             mfaSetupRequired: boolean;
                             user: {
                                 id: string;
-                                email: string;
+                                email: string | null;
                                 phone: string | null;
                                 firstName: string;
                                 lastName: string;
@@ -385,7 +385,7 @@ export interface paths {
                             mfaSetupRequired: boolean;
                             user: {
                                 id: string;
-                                email: string;
+                                email: string | null;
                                 phone: string | null;
                                 firstName: string;
                                 lastName: string;
@@ -419,6 +419,477 @@ export interface paths {
                 };
                 /** @description Validation error */
                 400: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content?: never;
+                };
+            };
+        };
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/auth/options": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Which sign-in methods are switched on (for the sign-in screens), and the WhatsApp number to message */
+        get: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path?: never;
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description Success */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            google: boolean;
+                            apple: boolean;
+                            phone: boolean;
+                            whatsappNumber: string | null;
+                        };
+                    };
+                };
+                /** @description Validation error */
+                400: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content?: never;
+                };
+            };
+        };
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/auth/phone/start": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Patients: send a sign-in code to your phone (on WhatsApp if you use SmartDoc there, otherwise SMS). Always answers the same way. */
+        post: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path?: never;
+                cookie?: never;
+            };
+            requestBody?: {
+                content: {
+                    "application/json": {
+                        phone: string;
+                    };
+                };
+            };
+            responses: {
+                /** @description Success */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            message: string;
+                        };
+                    };
+                };
+                /** @description Validation error */
+                400: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content?: never;
+                };
+            };
+        };
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/auth/phone/verify": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Patients: sign in with the code sent to your phone */
+        post: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path?: never;
+                cookie?: never;
+            };
+            requestBody?: {
+                content: {
+                    "application/json": {
+                        phone: string;
+                        code: string;
+                    };
+                };
+            };
+            responses: {
+                /** @description Success */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            accessToken: string;
+                            expiresIn: number;
+                            refreshToken?: string;
+                            mfaSetupRequired: boolean;
+                            user: {
+                                id: string;
+                                email: string | null;
+                                phone: string | null;
+                                firstName: string;
+                                lastName: string;
+                                /** @enum {string} */
+                                role: "PATIENT" | "DOCTOR" | "HOSPITAL" | "ADMIN" | "SUPER_ADMIN";
+                                /** @enum {string} */
+                                status: "PENDING" | "ACTIVE" | "SUSPENDED" | "DEACTIVATED";
+                                /** @enum {string} */
+                                preferredLanguage: "en" | "pcm" | "yo" | "ha" | "ig";
+                                emailVerified: boolean;
+                                mfaEnabled: boolean;
+                                mfaRecommended: boolean;
+                                memberships: {
+                                    hospitalId: string;
+                                    hospitalName: string;
+                                    /** @enum {string} */
+                                    role: "ADMIN" | "DOCTOR";
+                                    hospitalVerified: boolean;
+                                }[];
+                                doctor: {
+                                    mdcnLicenseNumber: string;
+                                    specialty: string | null;
+                                    /** @enum {string} */
+                                    verificationStatus: "PENDING" | "VERIFIED" | "REJECTED";
+                                    onDuty: boolean;
+                                } | null;
+                            };
+                            /** @enum {boolean} */
+                            mfaRequired: false;
+                        } | {
+                            /** @enum {boolean} */
+                            mfaRequired: true;
+                            mfaToken: string;
+                        };
+                    };
+                };
+                /** @description Validation error */
+                400: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content?: never;
+                };
+            };
+        };
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/auth/magic-link": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Sign in with a one-time link sent on WhatsApp (15 minutes, single use) */
+        post: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path?: never;
+                cookie?: never;
+            };
+            requestBody?: {
+                content: {
+                    "application/json": {
+                        token: string;
+                    };
+                };
+            };
+            responses: {
+                /** @description Success */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            accessToken: string;
+                            expiresIn: number;
+                            refreshToken?: string;
+                            mfaSetupRequired: boolean;
+                            user: {
+                                id: string;
+                                email: string | null;
+                                phone: string | null;
+                                firstName: string;
+                                lastName: string;
+                                /** @enum {string} */
+                                role: "PATIENT" | "DOCTOR" | "HOSPITAL" | "ADMIN" | "SUPER_ADMIN";
+                                /** @enum {string} */
+                                status: "PENDING" | "ACTIVE" | "SUSPENDED" | "DEACTIVATED";
+                                /** @enum {string} */
+                                preferredLanguage: "en" | "pcm" | "yo" | "ha" | "ig";
+                                emailVerified: boolean;
+                                mfaEnabled: boolean;
+                                mfaRecommended: boolean;
+                                memberships: {
+                                    hospitalId: string;
+                                    hospitalName: string;
+                                    /** @enum {string} */
+                                    role: "ADMIN" | "DOCTOR";
+                                    hospitalVerified: boolean;
+                                }[];
+                                doctor: {
+                                    mdcnLicenseNumber: string;
+                                    specialty: string | null;
+                                    /** @enum {string} */
+                                    verificationStatus: "PENDING" | "VERIFIED" | "REJECTED";
+                                    onDuty: boolean;
+                                } | null;
+                            };
+                            /** @enum {boolean} */
+                            mfaRequired: false;
+                        } | {
+                            /** @enum {boolean} */
+                            mfaRequired: true;
+                            mfaToken: string;
+                        };
+                    };
+                };
+                /** @description Validation error */
+                400: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content?: never;
+                };
+            };
+        };
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/auth/oauth/{provider}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Patients: sign in or sign up with a Google or Apple ID token. New accounts need acceptTerms (400 TERMS_REQUIRED otherwise). */
+        post: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    provider: "google" | "apple";
+                };
+                cookie?: never;
+            };
+            requestBody?: {
+                content: {
+                    "application/json": {
+                        idToken: string;
+                        acceptTerms?: boolean;
+                        firstName?: string;
+                        lastName?: string;
+                        /** @enum {string} */
+                        preferredLanguage?: "en" | "pcm" | "yo" | "ha" | "ig";
+                    };
+                };
+            };
+            responses: {
+                /** @description Success */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            accessToken: string;
+                            expiresIn: number;
+                            refreshToken?: string;
+                            mfaSetupRequired: boolean;
+                            user: {
+                                id: string;
+                                email: string | null;
+                                phone: string | null;
+                                firstName: string;
+                                lastName: string;
+                                /** @enum {string} */
+                                role: "PATIENT" | "DOCTOR" | "HOSPITAL" | "ADMIN" | "SUPER_ADMIN";
+                                /** @enum {string} */
+                                status: "PENDING" | "ACTIVE" | "SUSPENDED" | "DEACTIVATED";
+                                /** @enum {string} */
+                                preferredLanguage: "en" | "pcm" | "yo" | "ha" | "ig";
+                                emailVerified: boolean;
+                                mfaEnabled: boolean;
+                                mfaRecommended: boolean;
+                                memberships: {
+                                    hospitalId: string;
+                                    hospitalName: string;
+                                    /** @enum {string} */
+                                    role: "ADMIN" | "DOCTOR";
+                                    hospitalVerified: boolean;
+                                }[];
+                                doctor: {
+                                    mdcnLicenseNumber: string;
+                                    specialty: string | null;
+                                    /** @enum {string} */
+                                    verificationStatus: "PENDING" | "VERIFIED" | "REJECTED";
+                                    onDuty: boolean;
+                                } | null;
+                            };
+                            /** @enum {boolean} */
+                            mfaRequired: false;
+                        } | {
+                            /** @enum {boolean} */
+                            mfaRequired: true;
+                            mfaToken: string;
+                        };
+                    };
+                };
+                /** @description Validation error */
+                400: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content?: never;
+                };
+            };
+        };
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/auth/link/{provider}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Connect Google or Apple to your account (and use its email if you have none yet) */
+        post: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    provider: "google" | "apple";
+                };
+                cookie?: never;
+            };
+            requestBody?: {
+                content: {
+                    "application/json": {
+                        idToken: string;
+                    };
+                };
+            };
+            responses: {
+                /** @description Success */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            id: string;
+                            email: string | null;
+                            phone: string | null;
+                            firstName: string;
+                            lastName: string;
+                            /** @enum {string} */
+                            role: "PATIENT" | "DOCTOR" | "HOSPITAL" | "ADMIN" | "SUPER_ADMIN";
+                            /** @enum {string} */
+                            status: "PENDING" | "ACTIVE" | "SUSPENDED" | "DEACTIVATED";
+                            /** @enum {string} */
+                            preferredLanguage: "en" | "pcm" | "yo" | "ha" | "ig";
+                            emailVerified: boolean;
+                            mfaEnabled: boolean;
+                            mfaRecommended: boolean;
+                            memberships: {
+                                hospitalId: string;
+                                hospitalName: string;
+                                /** @enum {string} */
+                                role: "ADMIN" | "DOCTOR";
+                                hospitalVerified: boolean;
+                            }[];
+                            doctor: {
+                                mdcnLicenseNumber: string;
+                                specialty: string | null;
+                                /** @enum {string} */
+                                verificationStatus: "PENDING" | "VERIFIED" | "REJECTED";
+                                onDuty: boolean;
+                            } | null;
+                        };
+                    };
+                };
+                /** @description Validation error */
+                400: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content?: never;
+                };
+                /** @description Not signed in */
+                401: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content?: never;
+                };
+                /** @description Not allowed */
+                403: {
                     headers: {
                         [name: string]: unknown;
                     };
@@ -593,7 +1064,7 @@ export interface paths {
                             mfaSetupRequired: boolean;
                             user: {
                                 id: string;
-                                email: string;
+                                email: string | null;
                                 phone: string | null;
                                 firstName: string;
                                 lastName: string;
@@ -961,7 +1432,7 @@ export interface paths {
                             mfaSetupRequired: boolean;
                             user: {
                                 id: string;
-                                email: string;
+                                email: string | null;
                                 phone: string | null;
                                 firstName: string;
                                 lastName: string;
@@ -1503,7 +1974,7 @@ export interface paths {
                     content: {
                         "application/json": {
                             id: string;
-                            email: string;
+                            email: string | null;
                             phone: string | null;
                             firstName: string;
                             lastName: string;
@@ -1589,7 +2060,7 @@ export interface paths {
                     content: {
                         "application/json": {
                             id: string;
-                            email: string;
+                            email: string | null;
                             phone: string | null;
                             firstName: string;
                             lastName: string;
@@ -3231,7 +3702,7 @@ export interface paths {
                             userId: string;
                             firstName: string;
                             lastName: string;
-                            email: string;
+                            email: string | null;
                             /** @enum {string} */
                             role: "ADMIN" | "DOCTOR";
                             active: boolean;
@@ -3966,13 +4437,13 @@ export interface paths {
                                 actor: {
                                     id: string;
                                     name: string;
-                                    email: string;
+                                    email: string | null;
                                     role: string;
                                 } | null;
                                 patient: {
                                     id: string;
                                     name: string;
-                                    email: string;
+                                    email: string | null;
                                 } | null;
                                 resourceType: string;
                                 resourceId: string | null;
@@ -6046,9 +6517,11 @@ export interface paths {
                                 route: string | null;
                                 frequency: string;
                                 durationDays: number | null;
+                                timesPerDay: number | null;
                                 instructions: string | null;
                                 id: string;
                             }[];
+                            remindersEnabled: boolean;
                         }[];
                     };
                 };
@@ -6096,6 +6569,7 @@ export interface paths {
                             route?: string;
                             frequency: string;
                             durationDays?: number;
+                            timesPerDay?: number;
                             instructions?: string;
                         }[];
                         notes?: string;
@@ -6129,9 +6603,11 @@ export interface paths {
                                 route: string | null;
                                 frequency: string;
                                 durationDays: number | null;
+                                timesPerDay: number | null;
                                 instructions: string | null;
                                 id: string;
                             }[];
+                            remindersEnabled: boolean;
                         };
                     };
                 };
@@ -6207,9 +6683,11 @@ export interface paths {
                                 route: string | null;
                                 frequency: string;
                                 durationDays: number | null;
+                                timesPerDay: number | null;
                                 instructions: string | null;
                                 id: string;
                             }[];
+                            remindersEnabled: boolean;
                         }[];
                     };
                 };
@@ -6994,9 +7472,11 @@ export interface paths {
                                     route: string | null;
                                     frequency: string;
                                     durationDays: number | null;
+                                    timesPerDay: number | null;
                                     instructions: string | null;
                                     id: string;
                                 }[];
+                                remindersEnabled: boolean;
                             }[];
                             appointments: {
                                 id: string;
@@ -7522,7 +8002,7 @@ export interface paths {
                         "application/json": {
                             items: {
                                 id: string;
-                                email: string;
+                                email: string | null;
                                 firstName: string;
                                 lastName: string;
                                 /** @enum {string} */
@@ -7595,7 +8075,7 @@ export interface paths {
                     content: {
                         "application/json": {
                             id: string;
-                            email: string;
+                            email: string | null;
                             firstName: string;
                             lastName: string;
                             /** @enum {string} */
@@ -8195,7 +8675,7 @@ export interface paths {
                             id: string;
                             name: string;
                             registrationNumber: string;
-                            email: string;
+                            email: string | null;
                             state: string | null;
                             /** @enum {string} */
                             verificationStatus: "PENDING" | "VERIFIED" | "REJECTED";
@@ -8416,7 +8896,7 @@ export interface paths {
                             userId: string;
                             firstName: string;
                             lastName: string;
-                            email: string;
+                            email: string | null;
                             mdcnLicenseNumber: string;
                             specialty: string | null;
                             hospitals: string[];
@@ -8569,13 +9049,13 @@ export interface paths {
                                 actor: {
                                     id: string;
                                     name: string;
-                                    email: string;
+                                    email: string | null;
                                     role: string;
                                 } | null;
                                 patient: {
                                     id: string;
                                     name: string;
-                                    email: string;
+                                    email: string | null;
                                 } | null;
                                 resourceType: string;
                                 resourceId: string | null;
@@ -13295,6 +13775,549 @@ export interface paths {
                                 row: number;
                                 reason: string;
                             }[];
+                        };
+                    };
+                };
+                /** @description Validation error */
+                400: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content?: never;
+                };
+                /** @description Not signed in */
+                401: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content?: never;
+                };
+                /** @description Not allowed */
+                403: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content?: never;
+                };
+            };
+        };
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/me/medicines": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Your medicines with reminders: doses due today, the next dose, and how many you have taken */
+        get: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path?: never;
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description Success */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            prescriptionId: string;
+                            doctor: string;
+                            issuedAt: string;
+                            remindersEnabled: boolean;
+                            adherence: {
+                                due: number;
+                                taken: number;
+                            };
+                            items: {
+                                id: string;
+                                name: string;
+                                instructions: string | null;
+                                timesPerDay: number | null;
+                                doses: {
+                                    id: string;
+                                    dueAt: string;
+                                    takenAt: string | null;
+                                }[];
+                                remaining: number;
+                            }[];
+                        }[];
+                    };
+                };
+                /** @description Validation error */
+                400: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content?: never;
+                };
+                /** @description Not signed in */
+                401: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content?: never;
+                };
+                /** @description Not allowed */
+                403: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content?: never;
+                };
+            };
+        };
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/me/medicines/reminders/{id}/taken": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Mark a dose as taken */
+        post: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    id: string;
+                };
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description Success */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            /** @enum {boolean} */
+                            ok: true;
+                        };
+                    };
+                };
+                /** @description Validation error */
+                400: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content?: never;
+                };
+                /** @description Not signed in */
+                401: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content?: never;
+                };
+                /** @description Not allowed */
+                403: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content?: never;
+                };
+            };
+        };
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/me/prescriptions/{id}/reminders": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Turn reminders for a prescription on or off */
+        post: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    id: string;
+                };
+                cookie?: never;
+            };
+            requestBody?: {
+                content: {
+                    "application/json": {
+                        enabled: boolean;
+                    };
+                };
+            };
+            responses: {
+                /** @description Success */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            /** @enum {boolean} */
+                            ok: true;
+                            enabled: boolean;
+                        };
+                    };
+                };
+                /** @description Validation error */
+                400: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content?: never;
+                };
+                /** @description Not signed in */
+                401: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content?: never;
+                };
+                /** @description Not allowed */
+                403: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content?: never;
+                };
+            };
+        };
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/me/follow-ups": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Check-ins from your doctors waiting for your answer */
+        get: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path?: never;
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description Success */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            id: string;
+                            encounterId: string;
+                            dueAt: string;
+                            note: string | null;
+                            /** @enum {string} */
+                            status: "SCHEDULED" | "SENT" | "BETTER" | "SAME" | "WORSE" | "CANCELLED";
+                            sentAt: string | null;
+                            respondedAt: string | null;
+                            followUpEncounterId: string | null;
+                        }[];
+                    };
+                };
+                /** @description Validation error */
+                400: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content?: never;
+                };
+                /** @description Not signed in */
+                401: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content?: never;
+                };
+                /** @description Not allowed */
+                403: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content?: never;
+                };
+            };
+        };
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/me/follow-ups/{id}/respond": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Answer a check-in. "Worse" opens a new consultation with the assistant (triaged as usual) and tells your doctor. */
+        post: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    id: string;
+                };
+                cookie?: never;
+            };
+            requestBody?: {
+                content: {
+                    "application/json": {
+                        /** @enum {string} */
+                        feeling: "BETTER" | "SAME" | "WORSE";
+                        note?: string;
+                        /**
+                         * @default WEB
+                         * @enum {string}
+                         */
+                        channel?: "WEB" | "MOBILE";
+                    };
+                };
+            };
+            responses: {
+                /** @description Success */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            /** @enum {string} */
+                            status: "BETTER" | "SAME" | "WORSE";
+                            encounterId: string | null;
+                        };
+                    };
+                };
+                /** @description Validation error */
+                400: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content?: never;
+                };
+                /** @description Not signed in */
+                401: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content?: never;
+                };
+                /** @description Not allowed */
+                403: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content?: never;
+                };
+            };
+        };
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/clinical/encounters/{id}/follow-ups": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Check-ins scheduled for a consultation */
+        get: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    id: string;
+                };
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description Success */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            id: string;
+                            encounterId: string;
+                            dueAt: string;
+                            note: string | null;
+                            /** @enum {string} */
+                            status: "SCHEDULED" | "SENT" | "BETTER" | "SAME" | "WORSE" | "CANCELLED";
+                            sentAt: string | null;
+                            respondedAt: string | null;
+                            followUpEncounterId: string | null;
+                        }[];
+                    };
+                };
+                /** @description Validation error */
+                400: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content?: never;
+                };
+                /** @description Not signed in */
+                401: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content?: never;
+                };
+                /** @description Not allowed */
+                403: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content?: never;
+                };
+            };
+        };
+        put?: never;
+        /** Schedule a check-in: the patient is asked how they feel after the given number of days */
+        post: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    id: string;
+                };
+                cookie?: never;
+            };
+            requestBody?: {
+                content: {
+                    "application/json": {
+                        afterDays: number;
+                        note?: string;
+                    };
+                };
+            };
+            responses: {
+                /** @description Success */
+                201: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            id: string;
+                            encounterId: string;
+                            dueAt: string;
+                            note: string | null;
+                            /** @enum {string} */
+                            status: "SCHEDULED" | "SENT" | "BETTER" | "SAME" | "WORSE" | "CANCELLED";
+                            sentAt: string | null;
+                            respondedAt: string | null;
+                            followUpEncounterId: string | null;
+                        };
+                    };
+                };
+                /** @description Validation error */
+                400: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content?: never;
+                };
+                /** @description Not signed in */
+                401: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content?: never;
+                };
+                /** @description Not allowed */
+                403: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content?: never;
+                };
+            };
+        };
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/clinical/follow-ups/{id}/cancel": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Cancel a check-in that has not been sent yet */
+        post: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    id: string;
+                };
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description Success */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            /** @enum {boolean} */
+                            ok: true;
                         };
                     };
                 };

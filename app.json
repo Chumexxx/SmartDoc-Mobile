@@ -19,7 +19,8 @@
           "voip",
           "remote-notification"
         ]
-      }
+      },
+      "usesAppleSignIn": true
     },
     "android": {
       "package": "ng.smartdoc.app",
@@ -77,7 +78,8 @@
       "expo-splash-screen",
       "expo-sharing",
       "expo-video",
-      "@sentry/react-native"
+      "@sentry/react-native",
+      "expo-apple-authentication"
     ],
     "extra": {
       "apiUrl": "http://10.0.2.2:4000"

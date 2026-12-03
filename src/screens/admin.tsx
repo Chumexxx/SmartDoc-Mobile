@@ -164,7 +164,7 @@ export function AdminUsers() {
       <Field label="Search" value={q} onChangeText={setQ} autoCapitalize="none" />
       {users.isLoading ? <Loader /> : users.data?.items.map((u) => {
         const protectedRow = u.id === me.id || u.role === 'SUPER_ADMIN' || (u.role === 'ADMIN' && !isSuper) || u.status === 'DEACTIVATED';
-        const open = (action: UserAction) => setTarget({ id: u.id, email: u.email, action });
+        const open = (action: UserAction) => setTarget({ id: u.id, email: u.email ?? `${u.firstName} ${u.lastName}`, action });
         return (
           <View key={u.id} style={{ paddingVertical: 10, borderBottomWidth: 1, borderColor: colors.line }}>
             <T weight="bold" size={14}>{u.firstName} {u.lastName}{u.id === me.id ? ' (you)' : ''}</T>

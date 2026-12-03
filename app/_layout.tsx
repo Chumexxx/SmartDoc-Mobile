@@ -33,7 +33,7 @@ const queryClient = new QueryClient({
   defaultOptions: { queries: { staleTime: 15_000, retry: (n, e) => !(e instanceof ApiError && e.status < 500) && n < 2 } },
 });
 
-const PUBLIC = new Set(['welcome', 'login', 'register-patient', 'register-hospital', 'verify-email', 'forgot', 'reset', 'invite']);
+const PUBLIC = new Set(['welcome', 'login', 'login-phone', 'register-patient', 'register-hospital', 'verify-email', 'forgot', 'reset', 'invite']);
 /** Open to everyone, signed in or not. */
 const ANYONE = new Set(['help', 'contact', 'invite']);
 
