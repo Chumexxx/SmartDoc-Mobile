@@ -6,7 +6,7 @@ import { meService } from '../services/me.service';
 import { authService } from '../services/auth.service';
 import { cache } from '../offline/db';
 import { registerForPush, unregisterPush } from '../push';
-import i18n from '../i18n';
+import '../i18n';
 import { setMonitoringUser } from '../monitoring/sentry';
 
 interface AuthState {
@@ -30,8 +30,6 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     setUser(s.user);
     setMonitoringUser({ id: s.user.id, role: s.user.role });
     setMfa(s.mfaSetupRequired);
-    // Translations are for patients; everyone else uses English (the AI conversation keeps the patient's language).
-    void i18n.changeLanguage(s.user.role === 'PATIENT' ? s.user.preferredLanguage : 'en');
     if (!s.mfaSetupRequired) void registerForPush();
   }, []);
 
