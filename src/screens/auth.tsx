@@ -13,7 +13,7 @@ import { SignInAlternatives } from './altSignIn';
 import { Button, ErrorText, Field, H1, Loader, Screen, Sub, T, colors } from '../ui';
 
 
-/** New accounts start with English; patients choose the assistant's language inside the chat. */
+/** New accounts start with English; the assistant detects the language patients write or speak in. */
 const lang = () => 'en' as const;
 
 

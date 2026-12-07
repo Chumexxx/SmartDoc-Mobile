@@ -12,7 +12,7 @@ export const LANGUAGES = [
 ] as const;
 
 // The app's screens are in English for everyone. The five languages are for the conversation with the assistant
-// (in the chat and on WhatsApp), chosen in the chat.
+// (in the chat and on WhatsApp): the assistant detects the language of each message and replies in it.
 
 void i18n.use(initReactI18next).init({
   resources: { en: { translation: en }, pcm: { translation: pcm }, yo: { translation: yo }, ha: { translation: ha }, ig: { translation: ig } },
