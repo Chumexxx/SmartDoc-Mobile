@@ -12,7 +12,7 @@ import { CheckInBanner } from './care';
 
 export function PatientHome() {
   const me = useMe();
-  const { t, i18n } = useTranslation();
+  const { t } = useTranslation();
   const list = useEncounters({ page: 1, pageSize: 5 }, 'recent');
   const start = useStartConsultation({ onSuccess: (e) => router.push(`/consultation/${e.id}`), onError: errAlert });
   return (
@@ -24,7 +24,7 @@ export function PatientHome() {
         <View style={{ flex: 1 }}>
           <T weight="bold" size={20}>{t('patient.healthCheck')}</T>
           <T size={14} color={colors.muted} style={{ marginBottom: 12 }}>{t('patient.healthCheckDesc')}</T>
-          <Button title={`${t('patient.startNow')} ✦`} loading={start.isPending} onPress={() => start.mutate({ channel: 'MOBILE', language: i18n.language as 'en' })} style={{ alignSelf: 'flex-start' }} />
+          <Button title={`${t('patient.startNow')} ✦`} loading={start.isPending} onPress={() => start.mutate({ channel: 'MOBILE', language: me.preferredLanguage })} style={{ alignSelf: 'flex-start' }} />
         </View>
         <Image source={require('../../assets/humanhealth.png')} style={{ width: 90, height: 90 }} resizeMode="contain" />
       </Card>

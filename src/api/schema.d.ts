@@ -5857,6 +5857,77 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/encounters/{id}/language": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Patients: choose the language the assistant replies in (the app itself stays in English) */
+        post: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    id: string;
+                };
+                cookie?: never;
+            };
+            requestBody?: {
+                content: {
+                    "application/json": {
+                        /** @enum {string} */
+                        language: "en" | "pcm" | "yo" | "ha" | "ig";
+                    };
+                };
+            };
+            responses: {
+                /** @description Success */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            /** @enum {boolean} */
+                            ok: true;
+                            /** @enum {string} */
+                            language: "en" | "pcm" | "yo" | "ha" | "ig";
+                        };
+                    };
+                };
+                /** @description Validation error */
+                400: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content?: never;
+                };
+                /** @description Not signed in */
+                401: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content?: never;
+                };
+                /** @description Not allowed */
+                403: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content?: never;
+                };
+            };
+        };
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/encounters/{id}/request-doctor": {
         parameters: {
             query?: never;
@@ -8127,6 +8198,151 @@ export interface paths {
                                 author: string;
                                 createdAt: string;
                             }[];
+                        };
+                    };
+                };
+                /** @description Validation error */
+                400: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content?: never;
+                };
+                /** @description Not signed in */
+                401: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content?: never;
+                };
+                /** @description Not allowed */
+                403: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content?: never;
+                };
+            };
+        };
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/admin/users/{id}/overview": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** User 360: sign-in methods, consultations and payments (counts), consents, check-ins, support, and the audit trail by and about the person. No clinical content. */
+        get: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    id: string;
+                };
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description Success */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            signIn: {
+                                password: boolean;
+                                google: boolean;
+                                apple: boolean;
+                                phoneVerified: boolean;
+                                emailVerified: boolean;
+                                twoStep: boolean;
+                                failedAttempts: number;
+                                lockedUntil: string | null;
+                                whatsapp: {
+                                    optedInAt: string | null;
+                                    optedOutAt: string | null;
+                                    lastMessageAt: string | null;
+                                };
+                            };
+                            patient: {
+                                consultationsByStatus: {
+                                    [key: string]: number;
+                                };
+                                consultationsByChannel: {
+                                    [key: string]: number;
+                                };
+                                prescriptions: number;
+                                consents: {
+                                    hospital: string;
+                                    scope: string;
+                                    grantedAt: string;
+                                    revokedAt: string | null;
+                                }[];
+                            };
+                            doctor: {
+                                casesByStatus: {
+                                    [key: string]: number;
+                                };
+                                prescriptionsIssued: number;
+                            };
+                            followUps: {
+                                [key: string]: number;
+                            };
+                            payments: {
+                                byStatus: {
+                                    [key: string]: number;
+                                };
+                                paidKobo: number;
+                            };
+                            lastConsultationAt: string | null;
+                            support: {
+                                open: number;
+                                recent: {
+                                    id: string;
+                                    reference: string;
+                                    subject: string;
+                                    status: string;
+                                    priority: string;
+                                    createdAt: string;
+                                }[];
+                            };
+                            audit: {
+                                by: {
+                                    id: string;
+                                    action: string;
+                                    resourceType: string;
+                                    resourceId: string | null;
+                                    ip: string | null;
+                                    at: string;
+                                    actor: {
+                                        id: string;
+                                        name: string;
+                                        role: string;
+                                    } | null;
+                                }[];
+                                about: {
+                                    id: string;
+                                    action: string;
+                                    resourceType: string;
+                                    resourceId: string | null;
+                                    ip: string | null;
+                                    at: string;
+                                    actor: {
+                                        id: string;
+                                        name: string;
+                                        role: string;
+                                    } | null;
+                                }[];
+                            };
                         };
                     };
                 };

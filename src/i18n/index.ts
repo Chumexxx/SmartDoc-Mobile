@@ -1,6 +1,5 @@
 import i18n from 'i18next';
 import { initReactI18next } from 'react-i18next';
-import { getLocales } from 'expo-localization';
 import { en } from './en';
 import { pcm, yo, ha, ig } from './nigerian';
 
@@ -12,11 +11,12 @@ export const LANGUAGES = [
   { code: 'ig', label: 'Igbo' },
 ] as const;
 
-const device = getLocales()[0]?.languageCode ?? 'en';
+// The app's screens are in English for everyone. The five languages are for the conversation with the assistant
+// (in the chat and on WhatsApp), chosen in the chat.
 
 void i18n.use(initReactI18next).init({
   resources: { en: { translation: en }, pcm: { translation: pcm }, yo: { translation: yo }, ha: { translation: ha }, ig: { translation: ig } },
-  lng: ['yo', 'ha', 'ig'].includes(device) ? device : 'en',
+  lng: 'en',
   fallbackLng: 'en',
   interpolation: { escapeValue: false },
 });

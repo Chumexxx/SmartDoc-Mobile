@@ -11,22 +11,11 @@ import { keys } from '../hooks/keys';
 import { AuthenticatorEnrol, RecoveryCodes } from '../components/security';
 import { SignInAlternatives } from './altSignIn';
 import { Button, ErrorText, Field, H1, Loader, Screen, Sub, T, colors } from '../ui';
-import i18n, { LANGUAGES } from '../i18n';
 
-const lang = () => (['en', 'pcm', 'yo', 'ha', 'ig'].includes(i18n.language) ? i18n.language : 'en') as 'en';
 
-export function LanguageRow() {
-  const { i18n: i } = useTranslation();
-  return (
-    <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 8, marginVertical: 8 }}>
-      {LANGUAGES.map((l) => (
-        <Pressable key={l.code} onPress={() => void i.changeLanguage(l.code)} style={{ paddingHorizontal: 10, paddingVertical: 6, borderRadius: 14, backgroundColor: i.language === l.code ? colors.ink : colors.surface }}>
-          <T size={13} color={i.language === l.code ? colors.white : colors.ink}>{l.label}</T>
-        </Pressable>
-      ))}
-    </View>
-  );
-}
+/** New accounts start with English; patients choose the assistant's language inside the chat. */
+const lang = () => 'en' as const;
+
 
 export function Welcome() {
   const { t } = useTranslation();
@@ -39,7 +28,6 @@ export function Welcome() {
           <T weight="bold" size={36}>SmartDoc</T>
         </View>
         <T color={colors.muted} size={14} style={{ textAlign: 'center' }}>{t('brand.tagline')}</T>
-        <LanguageRow />
       </View>
       <Button title={t('common.getStarted')} onPress={() => setSheet(true)} />
       <Pressable onPress={() => router.push('/login')} style={{ padding: 16 }}>

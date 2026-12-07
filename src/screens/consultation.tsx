@@ -16,6 +16,7 @@ import { keys } from '../hooks/keys';
 import { useAcceptCase, useCloseConsultation, useEncounter, useEncounterPrescriptions, useIssuePrescription, useMessages, useEncounterFollowUps, useScheduleFollowUp, useOverrideTriage, usePayForConsultation, useRequestDoctor, useStartCall, useSummary, useVoiceCapabilities } from '../hooks/care';
 import * as SecureStore from 'expo-secure-store';
 import { NoVoiceError, speak, stopSpeaking, type Lang } from './speech';
+import { ChatLanguage } from './chatLanguage';
 
 const VOICE_REPLIES_KEY = 'smartdoc.voiceReplies';
 import { errAlert } from '../components/common';
@@ -225,6 +226,7 @@ export function Consultation() {
           <View style={{ flex: 1 }}><T weight="bold" numberOfLines={1}>{title}</T><View style={{ flexDirection: 'row', gap: 6, marginTop: 2 }}><StatusPill status={e.status} /><TriagePill level={e.triageLevel} /></View></View>
           {e.status === 'WITH_DOCTOR' && participant && (<><Pressable onPress={() => startCall.mutate('AUDIO')} style={{ padding: 6 }}><T size={20}>📞</T></Pressable><Pressable onPress={() => startCall.mutate('VIDEO')} style={{ padding: 6 }}><T size={20}>🎥</T></Pressable></>)}
           {me.role !== 'PATIENT' && <Pressable onPress={() => setPanel(true)} style={{ padding: 6 }}><T weight="medium" size={13}>Case</T></Pressable>}
+          {isPatient && e.status !== 'CLOSED' && <ChatLanguage encounterId={id} value={e.language} />}
           {isPatient && e.status !== 'CLOSED' && (
             <Pressable
               onPress={toggleVoiceReplies}
