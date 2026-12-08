@@ -39,6 +39,9 @@ Google and Apple sign-in need a development build. Patients also get a **Medicin
 
 **Demo accounts.** Run `npm run db:seed` in SmartDoc-BE; the logins are in `SmartDoc-BE/DEMO_ACCOUNTS.md` (git-ignored, one shared password that changes on each run). Two-step verification is off on demo accounts.
 
+
+Development is test-driven: see [CONTRIBUTING.md](CONTRIBUTING.md) for writing the test first, how the screen tests work, and what CI requires before merging.
+
 ## Scripts
 
 | Command | What it does |
