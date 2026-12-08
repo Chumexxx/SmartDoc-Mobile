@@ -136,7 +136,7 @@ export function PhoneSignIn() {
       <View style={{ flex: 1 }} />
       <Button title={sent ? 'Sign in' : 'Send code'} loading={busy} onPress={() => void submit()} />
       {sent && (
-        <Pressable onPress={() => { setSent(null); setCode(''); }} style={{ padding: 14 }}>
+        <Pressable accessibilityRole="button" onPress={() => { setSent(null); setCode(''); }} style={{ padding: 14 }}>
           <T size={13} style={{ textAlign: 'center', textDecorationLine: 'underline' }}>Use a different number</T>
         </Pressable>
       )}

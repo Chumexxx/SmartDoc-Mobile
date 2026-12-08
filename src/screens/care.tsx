@@ -36,7 +36,7 @@ export function Medicines() {
                 {rx.adherence.due > 0 && <T size={13}>{rx.adherence.taken} of {rx.adherence.due} doses taken</T>}
               </View>
               <T size={12} color={colors.muted}>Reminders</T>
-              <Switch value={rx.remindersEnabled} onValueChange={(enabled) => toggle.mutate({ prescriptionId: rx.prescriptionId, enabled })} />
+              <Switch value={rx.remindersEnabled} onValueChange={(enabled) => toggle.mutate({ prescriptionId: rx.prescriptionId, enabled })} accessibilityLabel="Dose reminders" />
             </View>
             {rx.items.map((item) => (
               <View key={item.id} style={{ marginTop: 12 }}>
@@ -47,7 +47,7 @@ export function Medicines() {
                     const due = new Date(d.dueAt) <= new Date();
                     const label = `${day(d.dueAt)} ${time(d.dueAt)}`;
                     if (d.takenAt) return <View key={d.id} style={{ backgroundColor: '#ecfdf3', borderRadius: 14, paddingHorizontal: 10, paddingVertical: 6 }}><T size={12} color={colors.green}>✓ {label}</T></View>;
-                    if (due) return <Pressable key={d.id} onPress={() => taken.mutate(d.id)} style={{ backgroundColor: colors.ink, borderRadius: 14, paddingHorizontal: 10, paddingVertical: 6 }}><T size={12} color={colors.white}>{label} · I took it</T></Pressable>;
+                    if (due) return <Pressable accessibilityRole="button" key={d.id} onPress={() => taken.mutate(d.id)} style={{ backgroundColor: colors.ink, borderRadius: 14, paddingHorizontal: 10, paddingVertical: 6 }}><T size={12} color={colors.white}>{label} · I took it</T></Pressable>;
                     return <View key={d.id} style={{ borderWidth: 1, borderColor: colors.line, borderRadius: 14, paddingHorizontal: 10, paddingVertical: 6 }}><T size={12} color={colors.muted}>{label}</T></View>;
                   })}
                 </View>
@@ -108,7 +108,7 @@ export function CheckIn() {
       <Sub>Since your last consultation.</Sub>
       {c.note ? <Card style={{ marginBottom: 12 }}><T size={13} color={colors.muted}>Your doctor’s note</T><T>{c.note}</T></Card> : null}
       {FEELINGS.map((f) => (
-        <Pressable key={f.value} onPress={() => setFeeling(f.value)} style={{ borderWidth: 2, borderColor: feeling === f.value ? colors.ink : colors.line, borderRadius: 14, padding: 14, marginBottom: 8 }} accessibilityState={{ selected: feeling === f.value }}>
+        <Pressable accessibilityRole="radio" key={f.value} onPress={() => setFeeling(f.value)} style={{ borderWidth: 2, borderColor: feeling === f.value ? colors.ink : colors.line, borderRadius: 14, padding: 14, marginBottom: 8 }} accessibilityState={{ checked: feeling === f.value }}>
           <T weight="medium">{f.label}</T>
         </Pressable>
       ))}

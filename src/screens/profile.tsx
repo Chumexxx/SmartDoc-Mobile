@@ -41,7 +41,7 @@ export function Profile() {
       {me.role !== 'ADMIN' && me.role !== 'SUPER_ADMIN' && <Row label="Help & support" onPress={() => router.push('/support')} />}
       <Row label="Help centre" onPress={() => router.push('/help')} />
       <Button title={t('common.signOut')} variant="ghost" style={{ marginTop: 16 }} onPress={() => void signOut().then(() => router.replace('/'))} />
-      <Pressable onPress={() => void Linking.openURL('tel:112')}><T size={12} color={colors.muted} style={{ textAlign: 'center', marginTop: 12 }}>{t('common.emergencyLine')}</T></Pressable>
+      <Pressable accessibilityRole="button" onPress={() => void Linking.openURL('tel:112')}><T size={12} color={colors.muted} style={{ textAlign: 'center', marginTop: 12 }}>{t('common.emergencyLine')}</T></Pressable>
     </Screen>
   );
 }
@@ -78,7 +78,7 @@ function DoctorCard() {
       <T size={13} color={colors.muted}>{me.doctor.specialty ?? 'General practice'} · licence {me.doctor.verificationStatus.toLowerCase()}</T>
       <View style={{ flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', marginTop: 8 }}>
         <T>On duty (receive new cases)</T>
-        <Switch value={me.doctor.onDuty} disabled={me.doctor.verificationStatus !== 'VERIFIED' || !me.memberships.length} onValueChange={(v) => duty.mutate(v)} />
+        <Switch value={me.doctor.onDuty} disabled={me.doctor.verificationStatus !== 'VERIFIED' || !me.memberships.length} onValueChange={(v) => duty.mutate(v)} accessibilityLabel="On duty" />
       </View>
     </Card>
   );
@@ -103,7 +103,7 @@ function MyHospitals() {
       {q.isLoading ? <Loader /> : !active.length ? <T color={colors.muted}>You are not with any hospital right now.</T> : active.map((h) => (
         <View key={h.hospitalId} style={{ flexDirection: 'row', alignItems: 'center', paddingVertical: 10, borderBottomWidth: 1, borderColor: colors.line }}>
           <View style={{ flex: 1 }}><T weight="bold">{h.name}</T><T size={12} color={colors.muted}>{[h.city, h.state].filter(Boolean).join(', ')} · since {fmtDateTime(h.joinedAt)}{h.openConsultations ? ` · ${h.openConsultations} open` : ''}</T></View>
-          <Pressable onPress={() => setLeaving(h)}><T color={colors.red} size={14}>Leave</T></Pressable>
+          <Pressable accessibilityRole="button" onPress={() => setLeaving(h)}><T color={colors.red} size={14}>Leave</T></Pressable>
         </View>
       ))}
       {past.map((h) => <T key={h.hospitalId} size={12} color={colors.muted} style={{ marginTop: 6 }}>{h.name} · {h.endedBy === 'DOCTOR' ? 'you left' : 'access ended by the hospital'}{h.endedAt ? ` ${fmtDateTime(h.endedAt)}` : ''}</T>)}
@@ -166,7 +166,7 @@ function History({ kind, title, field, placeholder, items }: { kind: 'allergies'
     <>
       <SectionTitle>{title}</SectionTitle>
       {!items.length ? <T color={colors.muted}>{t('common.none')}</T> : items.map((i) => (
-        <View key={i.id} style={{ flexDirection: 'row', justifyContent: 'space-between', paddingVertical: 6 }}><T size={14} style={{ flex: 1 }}>{i.label}</T><Pressable onPress={() => remove.mutate(i.id)}><T size={13} color={colors.red}>Remove</T></Pressable></View>
+        <View key={i.id} style={{ flexDirection: 'row', justifyContent: 'space-between', paddingVertical: 6 }}><T size={14} style={{ flex: 1 }}>{i.label}</T><Pressable accessibilityRole="button" accessibilityLabel={`Remove ${i.label}`} onPress={() => remove.mutate(i.id)}><T size={13} color={colors.red}>Remove</T></Pressable></View>
       ))}
       <View style={{ flexDirection: 'row', gap: 8, alignItems: 'flex-end', marginTop: 6 }}>
         <View style={{ flex: 1 }}><Field label="" placeholder={placeholder} value={draft} onChangeText={setDraft} /></View>
@@ -196,8 +196,8 @@ function Consent() {
           <View style={{ flexDirection: 'row', gap: 6, alignItems: 'center' }}><T weight="bold" style={{ flex: 1 }}>{c.hospitalName}</T>{profile.data?.preferredHospitalId === c.hospitalId && <Pill label="Preferred" tone="green" />}</View>
           <T size={12} color={colors.muted}>{c.scope === 'FULL_RECORD' ? t('profile.fullRecord') : t('profile.encountersOnly')} · since {fmtDateTime(c.grantedAt)}</T>
           <View style={{ flexDirection: 'row', gap: 16, marginTop: 8 }}>
-            {profile.data?.preferredHospitalId !== c.hospitalId && <Pressable onPress={() => prefer.mutate({ preferredHospitalId: c.hospitalId })}><T size={13} style={{ textDecorationLine: 'underline' }}>Make preferred</T></Pressable>}
-            <Pressable onPress={() => revoke.mutate(c.id)}><T size={13} color={colors.red}>{t('profile.revoke')}</T></Pressable>
+            {profile.data?.preferredHospitalId !== c.hospitalId && <Pressable accessibilityRole="button" onPress={() => prefer.mutate({ preferredHospitalId: c.hospitalId })}><T size={13} style={{ textDecorationLine: 'underline' }}>Make preferred</T></Pressable>}
+            <Pressable accessibilityRole="button" onPress={() => revoke.mutate(c.id)}><T size={13} color={colors.red}>{t('profile.revoke')}</T></Pressable>
           </View>
         </Card>
       ))}
@@ -207,8 +207,8 @@ function Consent() {
         <View key={h.id} style={{ paddingVertical: 10, borderBottomWidth: 1, borderColor: colors.line }}>
           <T weight="bold">{h.name}</T><T size={12} color={colors.muted}>{[h.city, h.state].filter(Boolean).join(', ')}</T>
           <View style={{ flexDirection: 'row', gap: 16, marginTop: 6 }}>
-            <Pressable onPress={() => grant.mutate({ hospitalId: h.id, scope: 'ENCOUNTERS_ONLY' })}><T size={13} style={{ textDecorationLine: 'underline' }}>{t('profile.encountersOnly')}</T></Pressable>
-            <Pressable onPress={() => grant.mutate({ hospitalId: h.id, scope: 'FULL_RECORD' })}><T size={13} style={{ textDecorationLine: 'underline' }}>{t('profile.fullRecord')}</T></Pressable>
+            <Pressable accessibilityRole="button" onPress={() => grant.mutate({ hospitalId: h.id, scope: 'ENCOUNTERS_ONLY' })}><T size={13} style={{ textDecorationLine: 'underline' }}>{t('profile.encountersOnly')}</T></Pressable>
+            <Pressable accessibilityRole="button" onPress={() => grant.mutate({ hospitalId: h.id, scope: 'FULL_RECORD' })}><T size={13} style={{ textDecorationLine: 'underline' }}>{t('profile.fullRecord')}</T></Pressable>
           </View>
         </View>
       ))}

@@ -54,12 +54,12 @@ export function AdminHome() {
           <T weight="bold">Needs attention</T>
           {a.overdueCases.length > 0 && <T size={13} color={colors.red}>⚠ {a.overdueCases.length} patient(s) waiting past their triage target</T>}
           {support > 0 && (
-            <Pressable onPress={() => router.push('/(tabs)/desk')} style={{ paddingVertical: 6 }}>
+            <Pressable accessibilityRole="button" onPress={() => router.push('/(tabs)/desk')} style={{ paddingVertical: 6 }}>
               <T size={13}>Support: {[a.support.overdue && `${a.support.overdue} overdue`, a.support.urgentOpen && `${a.support.urgentOpen} urgent`, a.support.unassigned && `${a.support.unassigned} unassigned`].filter(Boolean).join(' · ')} ›</T>
             </Pressable>
           )}
           {[...a.hospitalsToVerify.map((h) => ({ id: h.id, name: h.name, kind: 'Hospital', state: h.state, age: h.ageHours })), ...a.doctorsToVerify.map((d) => ({ id: d.id, name: d.name, kind: 'Licence', state: d.state, age: d.ageHours }))].slice(0, 8).map((x) => (
-            <Pressable key={x.id} onPress={() => router.push('/(tabs)/verify')} style={{ flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', paddingVertical: 6, gap: 8 }}>
+            <Pressable accessibilityRole="button" key={x.id} onPress={() => router.push('/(tabs)/verify')} style={{ flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', paddingVertical: 6, gap: 8 }}>
               <T size={13} style={{ flex: 1 }} numberOfLines={1}>{x.kind}: {x.name}</T>
               <T size={11} color={colors.muted}>{x.age < 48 ? `${x.age}h` : `${Math.round(x.age / 24)}d`}</T>
               <Pill label={SLA_TONE[x.state][1]} tone={SLA_TONE[x.state][0]} />
@@ -156,7 +156,7 @@ export function AdminUsers() {
   const [closeHospitals, setCloseHospitals] = useState(false);
   const users = useAdminUsers({ page: 1, pageSize: 50, q: useDebounced(q.trim(), 300) || undefined });
   const act = useUserAction({ onSuccess: () => { setTarget(null); setReason(''); setCloseHospitals(false); Alert.alert('', 'Done — recorded in the audit log'); }, onError: errAlert });
-  const link = (label: string, onPress: () => void, color: string = colors.ink) => <Pressable key={label} onPress={onPress} style={{ paddingVertical: 4 }}><T size={13} color={color}>{label}</T></Pressable>;
+  const link = (label: string, onPress: () => void, color: string = colors.ink) => <Pressable accessibilityRole="button" key={label} onPress={onPress} style={{ paddingVertical: 4 }}><T size={13} color={color}>{label}</T></Pressable>;
   return (
     <Screen>
       <H1>Users</H1>
@@ -187,7 +187,7 @@ export function AdminUsers() {
         {target?.action === 'DELETE' && (
           <>
             <Consequences items={['Personal details are erased and the user is signed out everywhere.', 'A doctor’s open consultations go back to the queue.', 'Clinical records are kept as the law requires.']} />
-            <View style={{ flexDirection: 'row', gap: 10, alignItems: 'center', marginBottom: 12 }}><Switch value={closeHospitals} onValueChange={setCloseHospitals} /><T size={13} style={{ flex: 1 }}>If they’re a hospital’s only administrator, also close that hospital.</T></View>
+            <View style={{ flexDirection: 'row', gap: 10, alignItems: 'center', marginBottom: 12 }}><Switch value={closeHospitals} onValueChange={setCloseHospitals} accessibilityLabel="Also close hospitals where they are the only administrator" /><T size={13} style={{ flex: 1 }}>If they’re a hospital’s only administrator, also close that hospital.</T></View>
           </>
         )}
         <Field label="Reason (recorded in the audit log)" value={reason} onChangeText={setReason} multiline />
@@ -219,12 +219,12 @@ export function AdminAudit() {
       </Card>
       <Field label="Who" value={who} onChangeText={setWho} autoCapitalize="none" placeholder="Name or email" />
       <Field label="Patient" value={patient} onChangeText={setPatient} autoCapitalize="none" placeholder="Name or email" />
-      <View style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', marginBottom: 10 }}><T size={14}>Health data only</T><Switch value={clinicalOnly} onValueChange={setClinicalOnly} /></View>
+      <View style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', marginBottom: 10 }}><T size={14}>Health data only</T><Switch value={clinicalOnly} onValueChange={setClinicalOnly} accessibilityLabel="Health data only" /></View>
       {list.isLoading ? <Loader /> : list.error ? <ErrorText error={list.error} /> : !list.data?.items.length ? <Empty text="No entries." /> : (
         <>
           <T size={12} color={colors.muted}>{list.data.total} entries · newest first</T>
           {list.data.items.map((r) => (
-            <Pressable key={r.id} onPress={() => setOpenId(openId === r.id ? null : r.id)} style={{ paddingVertical: 10, borderBottomWidth: 1, borderColor: colors.line }}>
+            <Pressable accessibilityRole="button" key={r.id} onPress={() => setOpenId(openId === r.id ? null : r.id)} style={{ paddingVertical: 10, borderBottomWidth: 1, borderColor: colors.line }}>
               <View style={{ flexDirection: 'row', gap: 6, alignItems: 'center' }}><T weight="bold" size={14} style={{ flex: 1 }}>{r.description}</T>{r.clinical && <Pill label="health data" tone="orange" />}</View>
               <T size={13}>{r.actor ? `${r.actor.name} (${r.actor.role.replace('_', ' ').toLowerCase()})` : 'System'}{r.patient ? ` → ${r.patient.name}` : ''}</T>
               <T size={12} color={colors.muted}>{fmtDateTime(r.at)} · {r.ip ?? 'no IP'}</T>
@@ -273,7 +273,7 @@ export function SupportQueue() {
       <Chips value={view} onChange={setView} items={(Object.keys(VIEWS) as View_[]).map((v) => ({ value: v, label: `${VIEWS[v]}${counts ? ` ${counts[v]}` : ''}` }))} />
       <Field label="Search" placeholder="Reference, subject, name or email" value={q} onChangeText={setQ} autoCapitalize="none" />
       {queue.isLoading ? <Loader /> : queue.error ? <ErrorText error={queue.error} /> : !queue.data?.items.length ? <Empty text="Nothing in this view." /> : queue.data.items.map((t) => (
-        <Pressable key={t.id} onPress={() => router.push(`/desk/${t.id}`)} style={{ paddingVertical: 12, borderBottomWidth: 1, borderColor: colors.line }}>
+        <Pressable accessibilityRole="button" key={t.id} onPress={() => router.push(`/desk/${t.id}`)} style={{ paddingVertical: 12, borderBottomWidth: 1, borderColor: colors.line }}>
           <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 6, alignItems: 'center', marginBottom: 2 }}>
             <T size={11} color={colors.muted}>{t.reference}</T>
             <Pill label={t.priority.toLowerCase()} tone={PRIORITY_TONE[t.priority]} />
@@ -354,7 +354,7 @@ export function DeskTicket() {
       {!closed && (
         <Card style={{ marginTop: 12 }}>
           <Chips value={mode} onChange={setMode} items={[{ value: 'reply', label: 'Reply to requester' }, { value: 'note', label: 'Internal note' }]} />
-          {mode === 'reply' && <Pressable onPress={() => setPicking('canned')} style={{ marginBottom: 8 }}><T size={13} style={{ textDecorationLine: 'underline' }}>Insert saved reply…</T></Pressable>}
+          {mode === 'reply' && <Pressable accessibilityRole="button" onPress={() => setPicking('canned')} style={{ marginBottom: 8 }}><T size={13} style={{ textDecorationLine: 'underline' }}>Insert saved reply…</T></Pressable>}
           <Field label="" value={body} onChangeText={setBody} multiline placeholder={mode === 'reply' ? 'Write a reply. **bold** and lists work.' : 'Only administrators see notes.'} />
           {mode === 'reply' ? (
             <>

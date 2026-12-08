@@ -10,8 +10,9 @@
     "web": "expo start --web",
     "typecheck": "tsc --noEmit",
     "test": "jest",
-    "api:types": "openapi-typescript ../SmartDoc-BE/openapi.json -o src/api/schema.d.ts",
-    "web:preview": "expo start --web --port 8081 --offline"
+    "api:types": "openapi-typescript ../SmartDoc-BE/openapi.json -o src/api/schema.d.ts && node -e \"require('fs').copyFileSync('../SmartDoc-BE/openapi.json','__tests__/fixtures/openapi.json')\"",
+    "web:preview": "expo start --web --port 8081 --offline",
+    "test:coverage": "jest --coverage"
   },
   "dependencies": {
     "@config-plugins/react-native-webrtc": "^15.0.2",
@@ -58,11 +59,13 @@
     "socket.io-client": "^4.8.4"
   },
   "devDependencies": {
+    "@testing-library/react-native": "^14.1.1",
     "@types/jest": "^30.0.0",
     "@types/react": "^19.3.3",
     "jest": "^30.5.2",
     "jest-expo": "^58.0.16",
     "openapi-typescript": "^7.13.0",
+    "test-renderer": "^1.3.2",
     "typescript": "~5.9.3"
   },
   "allowScripts": {
@@ -70,8 +73,34 @@
   },
   "jest": {
     "preset": "jest-expo",
+    "setupFilesAfterEnv": [
+      "<rootDir>/__tests__/support/setup.ts"
+    ],
     "testPathIgnorePatterns": [
-      "/node_modules/"
-    ]
+      "/node_modules/",
+      "/__tests__/support/",
+      "/__tests__/fixtures/"
+    ],
+    "testTimeout": 60000,
+    "collectCoverageFrom": [
+      "src/**/*.{ts,tsx}",
+      "app/**/*.tsx",
+      "!src/**/*.d.ts",
+      "!src/calls/LiveKitCallLayer.native.tsx",
+      "!src/calls/LiveKitCallLayer.tsx"
+    ],
+    "coverageReporters": [
+      "text-summary",
+      "json-summary",
+      "html"
+    ],
+    "coverageThreshold": {
+      "global": {
+        "lines": 80,
+        "statements": 75,
+        "functions": 66,
+        "branches": 62
+      }
+    }
   }
 }

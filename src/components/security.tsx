@@ -31,7 +31,7 @@ export function ReauthFields({ state, needsSecondFactor }: { state: ReturnType<t
             placeholder={state.useRecovery ? 'XXXXX-XXXXX' : '123456'}
             textContentType="oneTimeCode"
           />
-          <Pressable onPress={() => { state.setUseRecovery(!state.useRecovery); state.setCode(''); }} style={{ marginTop: -6, marginBottom: 14 }}>
+          <Pressable accessibilityRole="button" onPress={() => { state.setUseRecovery(!state.useRecovery); state.setCode(''); }} style={{ marginTop: -6, marginBottom: 14 }}>
             <T size={13} style={{ textDecorationLine: 'underline' }}>{state.useRecovery ? 'Use my authenticator app instead' : 'Lost your phone? Use a recovery code'}</T>
           </Pressable>
         </>

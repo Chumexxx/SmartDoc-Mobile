@@ -47,7 +47,7 @@ export function RecordingControls({ call }: { call: CallCredentials }) {
   };
 
   const button = (label: string, onPress: () => void, primary = false) => (
-    <Pressable disabled={busy} onPress={onPress} style={{ flex: 1, minHeight: 44, borderRadius: 22, alignItems: 'center', justifyContent: 'center', backgroundColor: primary ? colors.white : 'rgba(255,255,255,0.15)' }}>
+    <Pressable accessibilityRole="button" accessibilityState={{ disabled: busy }} disabled={busy} onPress={onPress} style={{ flex: 1, minHeight: 44, borderRadius: 22, alignItems: 'center', justifyContent: 'center', backgroundColor: primary ? colors.white : 'rgba(255,255,255,0.15)' }}>
       <T weight="medium" color={primary ? colors.ink : colors.white}>{label}</T>
     </Pressable>
   );
