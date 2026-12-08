@@ -12,3 +12,4 @@ android/
 .env
 .env.*
 !.env.example
+coverage/

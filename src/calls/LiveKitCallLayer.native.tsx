@@ -26,8 +26,8 @@ function Stage({ video }: { video: boolean }) {
       )}
       {video && local && isTrackReference(local) && <VideoTrack trackRef={local} style={s.pip} objectFit="cover" mirror />}
       <View style={s.controls}>
-        <Pressable style={s.ctrl} onPress={() => void localParticipant.setMicrophoneEnabled(!isMicrophoneEnabled)}><T color={colors.white}>{isMicrophoneEnabled ? 'Mute' : 'Unmute'}</T></Pressable>
-        {video && <Pressable style={s.ctrl} onPress={() => void localParticipant.setCameraEnabled(!isCameraEnabled)}><T color={colors.white}>{isCameraEnabled ? 'Camera off' : 'Camera on'}</T></Pressable>}
+        <Pressable accessibilityRole="button" style={s.ctrl} onPress={() => void localParticipant.setMicrophoneEnabled(!isMicrophoneEnabled)}><T color={colors.white}>{isMicrophoneEnabled ? 'Mute' : 'Unmute'}</T></Pressable>
+        {video && <Pressable accessibilityRole="button" style={s.ctrl} onPress={() => void localParticipant.setCameraEnabled(!isCameraEnabled)}><T color={colors.white}>{isCameraEnabled ? 'Camera off' : 'Camera on'}</T></Pressable>}
       </View>
     </View>
   );
@@ -84,8 +84,8 @@ export function CallLayer() {
             <T color="#ccc" size={13}>{t('call.incoming', { type: ringing?.type === 'VIDEO' ? t('call.video') : t('call.voice') })}</T>
             <T color={colors.white} weight="bold" size={20} style={{ marginBottom: 16 }}>{t('call.from', { name: ringing?.from.name ?? '' })}</T>
             <View style={{ flexDirection: 'row', gap: 12 }}>
-              <Pressable style={[s.big, { backgroundColor: colors.red }]} onPress={() => ringing && void end(ringing.callId)}><T color={colors.white} weight="medium">{t('call.decline')}</T></Pressable>
-              <Pressable style={[s.big, { backgroundColor: colors.green }]} onPress={() => void answer()}><T color={colors.white} weight="medium">{t('call.answer')}</T></Pressable>
+              <Pressable accessibilityRole="button" style={[s.big, { backgroundColor: colors.red }]} onPress={() => ringing && void end(ringing.callId)}><T color={colors.white} weight="medium">{t('call.decline')}</T></Pressable>
+              <Pressable accessibilityRole="button" style={[s.big, { backgroundColor: colors.green }]} onPress={() => void answer()}><T color={colors.white} weight="medium">{t('call.answer')}</T></Pressable>
             </View>
           </View>
         </View>
@@ -97,7 +97,7 @@ export function CallLayer() {
               <Stage video={active.type === 'VIDEO'} />
             </LiveKitRoom>
             <View style={{ paddingTop: 12 }}><RecordingControls call={active} /></View>
-            <Pressable style={[s.big, { backgroundColor: colors.red, margin: 16 }]} onPress={() => void end(active.callId)}><T color={colors.white} weight="medium">{t('call.end')}</T></Pressable>
+            <Pressable accessibilityRole="button" style={[s.big, { backgroundColor: colors.red, margin: 16 }]} onPress={() => void end(active.callId)}><T color={colors.white} weight="medium">{t('call.end')}</T></Pressable>
           </SafeAreaView>
         )}
       </Modal>

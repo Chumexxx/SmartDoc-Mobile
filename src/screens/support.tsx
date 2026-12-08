@@ -36,7 +36,7 @@ function explainMissing(f: { category: string; subject: string; message: string;
 export function EmergencyNotice() {
   const info = useSupportInfo();
   return (
-    <Pressable onPress={() => void Linking.openURL('tel:112')} style={{ backgroundColor: colors.redBg, borderRadius: 10, padding: 12, marginBottom: 14 }}>
+    <Pressable accessibilityRole="button" onPress={() => void Linking.openURL('tel:112')} style={{ backgroundColor: colors.redBg, borderRadius: 10, padding: 12, marginBottom: 14 }}>
       <T size={13} color="#7a271a"><T size={13} weight="bold" color="#7a271a">Medical emergency? </T>{info.data?.emergencyNotice ?? 'Call 112 or go to the nearest emergency department now.'}</T>
     </Pressable>
   );
@@ -52,7 +52,7 @@ export function TicketStatus({ status, staff }: { status: string; staff?: boolea
 
 export function Attachment({ a }: { a: { id: string; mimeType: string; sizeBytes: number } }) {
   return (
-    <Pressable onPress={async () => { try { await Linking.openURL(await filesService.url(a.id)); } catch (e) { errAlert(e); } }} style={{ paddingVertical: 4 }}>
+    <Pressable accessibilityRole="button" onPress={async () => { try { await Linking.openURL(await filesService.url(a.id)); } catch (e) { errAlert(e); } }} style={{ paddingVertical: 4 }}>
       <T size={12} style={{ textDecorationLine: 'underline' }}>📎 {a.mimeType.startsWith('image/') ? 'Photo' : a.mimeType === 'application/pdf' ? 'PDF' : 'File'} · {Math.max(1, Math.round(a.sizeBytes / 1024))} KB</T>
     </Pressable>
   );
@@ -87,7 +87,7 @@ function HelpSearch({ audience }: { audience?: Audience }) {
       {debounced.length >= 2 && (results.isLoading ? <Loader /> : !results.data?.length ? (
         <Card style={{ marginBottom: 12 }}><T size={14}>No articles match “{debounced}”.</T><T size={13} color={colors.muted}>Try other words, or send us a message.</T></Card>
       ) : results.data.map((a) => (
-        <Pressable key={a.id} onPress={() => router.push(`/help/${a.slug}`)} style={{ paddingVertical: 10, borderBottomWidth: 1, borderColor: colors.line }}>
+        <Pressable accessibilityRole="button" key={a.id} onPress={() => router.push(`/help/${a.slug}`)} style={{ paddingVertical: 10, borderBottomWidth: 1, borderColor: colors.line }}>
           <T weight="bold" size={14}>{a.title}</T><T size={12} color={colors.muted} numberOfLines={2}>{a.summary}</T>
         </Pressable>
       )))}
@@ -114,7 +114,7 @@ export function SupportHome() {
       <SectionTitle>My requests</SectionTitle>
       <Chips value={tab} onChange={setTab} items={[{ value: 'open', label: 'Open' }, { value: 'closed', label: 'Resolved & closed' }, { value: 'all', label: 'All' }]} />
       {tickets.isLoading ? <Loader /> : tickets.error ? <ErrorText error={tickets.error} /> : !tickets.data?.length ? <Empty text={tab === 'open' ? 'No open requests.' : 'Nothing here yet.'} /> : tickets.data.map((t) => (
-        <Pressable key={t.id} onPress={() => router.push(`/support/${t.id}`)} style={{ paddingVertical: 12, borderBottomWidth: 1, borderColor: colors.line }}>
+        <Pressable accessibilityRole="button" key={t.id} onPress={() => router.push(`/support/${t.id}`)} style={{ paddingVertical: 12, borderBottomWidth: 1, borderColor: colors.line }}>
           <View style={{ flexDirection: 'row', gap: 6, alignItems: 'center', marginBottom: 2 }}>
             <T size={11} color={colors.muted}>{t.reference}</T><TicketStatus status={t.status} />
             {t.lastFromSupport && t.status !== 'CLOSED' && <Pill label="New reply" tone="green" />}
@@ -165,7 +165,7 @@ export function NewTicket() {
       <T weight="medium" size={14}>What is it about?</T>
       <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 8, marginVertical: 10 }}>
         {info.data?.categories.map((c) => (
-          <Pressable key={c.key} onPress={() => setF({ ...f, category: c.key })} style={{ paddingHorizontal: 12, paddingVertical: 7, borderRadius: 16, backgroundColor: f.category === c.key ? colors.ink : colors.surface }}>
+          <Pressable accessibilityRole="button" key={c.key} onPress={() => setF({ ...f, category: c.key })} style={{ paddingHorizontal: 12, paddingVertical: 7, borderRadius: 16, backgroundColor: f.category === c.key ? colors.ink : colors.surface }}>
             <T size={13} color={f.category === c.key ? colors.white : colors.ink}>{c.label}</T>
           </Pressable>
         ))}
@@ -175,7 +175,7 @@ export function NewTicket() {
         <>
           <T weight="medium" size={14}>Which consultation? (optional)</T>
           {ctx.data.consultations.map((c) => (
-            <Pressable key={c.id} onPress={() => setF({ ...f, encounterId: f.encounterId === c.id ? '' : c.id })} style={{ padding: 10, borderRadius: 8, marginTop: 6, backgroundColor: f.encounterId === c.id ? colors.ink : colors.surface }}>
+            <Pressable accessibilityRole="button" key={c.id} onPress={() => setF({ ...f, encounterId: f.encounterId === c.id ? '' : c.id })} style={{ padding: 10, borderRadius: 8, marginTop: 6, backgroundColor: f.encounterId === c.id ? colors.ink : colors.surface }}>
               <T size={13} color={f.encounterId === c.id ? colors.white : colors.ink}>{c.title} · {fmtDateTime(c.createdAt)}</T>
             </Pressable>
           ))}
@@ -185,7 +185,7 @@ export function NewTicket() {
         <>
           <T weight="medium" size={14} style={{ marginTop: 10 }}>Which payment? (optional)</T>
           {ctx.data.payments.map((p) => (
-            <Pressable key={p.id} onPress={() => setF({ ...f, paymentId: f.paymentId === p.id ? '' : p.id })} style={{ padding: 10, borderRadius: 8, marginTop: 6, backgroundColor: f.paymentId === p.id ? colors.ink : colors.surface }}>
+            <Pressable accessibilityRole="button" key={p.id} onPress={() => setF({ ...f, paymentId: f.paymentId === p.id ? '' : p.id })} style={{ padding: 10, borderRadius: 8, marginTop: 6, backgroundColor: f.paymentId === p.id ? colors.ink : colors.surface }}>
               <T size={13} color={f.paymentId === p.id ? colors.white : colors.ink}>{naira(p.amountKobo)} · {p.status.toLowerCase()} · {fmtDateTime(p.createdAt)}</T>
             </Pressable>
           ))}
@@ -195,7 +195,7 @@ export function NewTicket() {
       <Field label="Subject" value={f.subject} onChangeText={(v) => setF({ ...f, subject: v })} maxLength={150} placeholder="e.g. I was charged twice" />
       <Field label="Details" value={f.message} onChangeText={(v) => setF({ ...f, message: v })} multiline hint="Never include card numbers, passwords or one-time codes." />
       <Button title="Attach a screenshot" variant="secondary" loading={upload.isPending} onPress={() => void attach()} />
-      {files.map((x) => <View key={x.id} style={{ flexDirection: 'row', justifyContent: 'space-between', paddingVertical: 4 }}><T size={13}>📎 {x.name}</T><Pressable onPress={() => setFiles(files.filter((y) => y.id !== x.id))}><T size={13} color={colors.red}>Remove</T></Pressable></View>)}
+      {files.map((x) => <View key={x.id} style={{ flexDirection: 'row', justifyContent: 'space-between', paddingVertical: 4 }}><T size={13}>📎 {x.name}</T><Pressable accessibilityRole="button" onPress={() => setFiles(files.filter((y) => y.id !== x.id))}><T size={13} color={colors.red}>Remove</T></Pressable></View>)}
       {emergency && <View style={{ backgroundColor: colors.red, borderRadius: 10, padding: 12, marginTop: 12 }}><T color={colors.white} size={13}><T color={colors.white} size={13} weight="bold">This sounds urgent. </T>{emergency}</T></View>}
       <Button title="Send request" style={{ marginTop: 16 }} loading={open.isPending} onPress={() => explainMissing(f) || open.mutate({
         category: f.category as never, subject: f.subject.trim(), message: f.message.trim(),
@@ -228,7 +228,7 @@ export function TicketThread() {
       <T size={13} color={colors.muted} style={{ marginBottom: 8 }}>{t.categoryLabel} · opened {fmtDateTime(t.createdAt)}</T>
       {t.sla.message && <View style={{ backgroundColor: t.sla.state === 'waiting_on_you' ? '#fffaeb' : colors.surface, padding: 10, borderRadius: 8, marginBottom: 10 }}><T size={13}>{t.sla.message}</T></View>}
       {t.mergedInto && <Card style={{ marginBottom: 10 }} onPress={() => router.replace(`/support/${t.mergedInto!.id}`)}><T size={13}>Combined with {t.mergedInto.reference}. Tap to continue there.</T></Card>}
-      {t.encounter && <Pressable onPress={() => router.push(`/consultation/${t.encounter!.id}`)}><T size={12} style={{ textDecorationLine: 'underline', marginBottom: 6 }}>Consultation: {t.encounter.title}</T></Pressable>}
+      {t.encounter && <Pressable accessibilityRole="button" onPress={() => router.push(`/consultation/${t.encounter!.id}`)}><T size={12} style={{ textDecorationLine: 'underline', marginBottom: 6 }}>Consultation: {t.encounter.title}</T></Pressable>}
       {t.payment && <T size={12} color={colors.muted} style={{ marginBottom: 6 }}>Payment {naira(t.payment.amountKobo)} · {t.payment.status.toLowerCase()} · {t.payment.reference}</T>}
 
       {t.messages.map((m) => m.author === 'system' ? (
@@ -255,7 +255,7 @@ export function TicketThread() {
         <Card style={{ marginTop: 16 }}>
           <T weight="bold" style={{ marginBottom: 6 }}>How did we do?</T>
           <View style={{ flexDirection: 'row', gap: 6, marginBottom: 8 }}>
-            {[1, 2, 3, 4, 5].map((n) => <Pressable key={n} onPress={() => setRating(n)} accessibilityLabel={`${n} of 5`}><T size={28} color={rating >= n ? colors.ink : '#cfcfcf'}>★</T></Pressable>)}
+            {[1, 2, 3, 4, 5].map((n) => <Pressable accessibilityRole="button" key={n} onPress={() => setRating(n)} accessibilityLabel={`${n} of 5`}><T size={28} color={rating >= n ? colors.ink : '#cfcfcf'}>★</T></Pressable>)}
           </View>
           {rating > 0 && (<><Field label="Anything to add? (optional)" value={comment} onChangeText={setComment} multiline /><Button title="Send rating" loading={rate.isPending} onPress={() => rate.mutate({ rating, comment: comment.trim() || undefined })} /></>)}
         </Card>
@@ -284,7 +284,7 @@ export function HelpCentre() {
         <>
           <Chips value={category} onChange={setCategory} items={[{ value: '', label: 'Start here' }, ...home.data.categories.filter((c) => c.articles > 0).map((c) => ({ value: c.key, label: c.label }))]} />
           {(category ? list.data ?? [] : [...home.data.featured, ...home.data.popular.filter((p) => !home.data!.featured.some((f) => f.id === p.id))]).map((a) => (
-            <Pressable key={a.id} onPress={() => router.push(`/help/${a.slug}`)} style={{ paddingVertical: 12, borderBottomWidth: 1, borderColor: colors.line }}>
+            <Pressable accessibilityRole="button" key={a.id} onPress={() => router.push(`/help/${a.slug}`)} style={{ paddingVertical: 12, borderBottomWidth: 1, borderColor: colors.line }}>
               <T weight="bold">{a.title}</T><T size={13} color={colors.muted}>{a.summary}</T>
             </Pressable>
           ))}
@@ -331,7 +331,7 @@ export function HelpArticle() {
       {!!a.related.length && (
         <>
           <SectionTitle>Related</SectionTitle>
-          {a.related.map((r) => <Pressable key={r.id} onPress={() => router.push(`/help/${r.slug}`)} style={{ paddingVertical: 10, borderBottomWidth: 1, borderColor: colors.line }}><T weight="medium">{r.title}</T></Pressable>)}
+          {a.related.map((r) => <Pressable accessibilityRole="button" key={r.id} onPress={() => router.push(`/help/${r.slug}`)} style={{ paddingVertical: 10, borderBottomWidth: 1, borderColor: colors.line }}><T weight="medium">{r.title}</T></Pressable>)}
         </>
       )}
     </Screen>
@@ -356,7 +356,7 @@ export function Contact() {
       <Field label="Phone (optional)" value={f.phone} onChangeText={(v) => setF({ ...f, phone: v })} keyboardType="phone-pad" />
       <T weight="medium" size={14}>What is it about?</T>
       <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 8, marginVertical: 10 }}>
-        {info.data?.categories.map((c) => <Pressable key={c.key} onPress={() => setF({ ...f, category: c.key })} style={{ paddingHorizontal: 12, paddingVertical: 7, borderRadius: 16, backgroundColor: f.category === c.key ? colors.ink : colors.surface }}><T size={13} color={f.category === c.key ? colors.white : colors.ink}>{c.label}</T></Pressable>)}
+        {info.data?.categories.map((c) => <Pressable accessibilityRole="button" key={c.key} onPress={() => setF({ ...f, category: c.key })} style={{ paddingHorizontal: 12, paddingVertical: 7, borderRadius: 16, backgroundColor: f.category === c.key ? colors.ink : colors.surface }}><T size={13} color={f.category === c.key ? colors.white : colors.ink}>{c.label}</T></Pressable>)}
       </View>
       <Field label="Subject" value={f.subject} onChangeText={(v) => setF({ ...f, subject: v })} />
       <Field label="Message" value={f.message} onChangeText={(v) => setF({ ...f, message: v })} multiline hint="Never include card numbers, passwords or one-time codes." />

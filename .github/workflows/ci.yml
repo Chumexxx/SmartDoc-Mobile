@@ -27,7 +27,15 @@ jobs:
           cache: npm
       - run: npm ci
       - run: npm run typecheck
-      - run: npm test -- --ci
+      - name: Screen and unit tests, with the coverage gate
+        run: npm test -- --ci --coverage
+      - name: Keep the coverage report
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: mobile-coverage
+          path: coverage/
+          retention-days: 14
       # Catches broken imports and native-only modules leaking into a platform (the JS bundle the app ships).
       - name: Bundle for Android
         run: npx expo export --platform android --output-dir dist-android

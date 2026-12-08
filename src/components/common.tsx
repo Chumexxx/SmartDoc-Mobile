@@ -40,7 +40,7 @@ export function Sheet({ visible, onClose, title, children }: { visible: boolean;
         <SafeAreaView edges={['bottom']} style={{ backgroundColor: colors.white, borderTopLeftRadius: 24, borderTopRightRadius: 24, maxHeight: '90%' }}>
           <View style={{ flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', paddingHorizontal: 20, paddingTop: 18 }}>
             <T weight="bold" size={18} style={{ flex: 1 }}>{title}</T>
-            <Pressable onPress={onClose} accessibilityLabel="Close" hitSlop={12}><T size={22}>×</T></Pressable>
+            <Pressable accessibilityRole="button" onPress={onClose} accessibilityLabel="Close" hitSlop={12}><T size={22}>×</T></Pressable>
           </View>
           <ScrollView contentContainerStyle={{ padding: 20, paddingTop: 12 }} keyboardShouldPersistTaps="handled">{children}</ScrollView>
         </SafeAreaView>
@@ -75,7 +75,7 @@ export function Row({ label, value, onPress, danger }: { label: string; value?: 
 
 export function EncounterRow({ e, asDoctor }: { e: EncounterSummary; asDoctor?: boolean }) {
   return (
-    <Pressable onPress={() => router.push(`/consultation/${e.id}`)} style={{ paddingVertical: 12, borderBottomWidth: 1, borderColor: colors.line, flexDirection: 'row', gap: 10 }}>
+    <Pressable accessibilityRole="button" onPress={() => router.push(`/consultation/${e.id}`)} style={{ paddingVertical: 12, borderBottomWidth: 1, borderColor: colors.line, flexDirection: 'row', gap: 10 }}>
       <View style={{ flex: 1 }}>
         <T weight="bold" numberOfLines={1}>{asDoctor ? `${e.patient.firstName} ${e.patient.lastName}` : e.title}</T>
         <T size={13} color={colors.muted} numberOfLines={1}>{e.chiefComplaint ?? '—'}</T>

@@ -25,7 +25,7 @@ export function DoctorHome() {
       {noHospital ? <Sub>You are not with any hospital right now. A hospital needs to invite you before you can take cases.</Sub> : verified ? (
         <View style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', marginBottom: 20 }}>
           <T color={colors.muted}>{me.doctor?.onDuty ? 'On duty — receiving new cases' : 'Off duty'}</T>
-          <Switch value={!!me.doctor?.onDuty} onValueChange={(v) => duty.mutate(v)} />
+          <Switch value={!!me.doctor?.onDuty} onValueChange={(v) => duty.mutate(v)} accessibilityLabel="On duty" />
         </View>
       ) : <Sub>Your MDCN licence is awaiting verification by your hospital.</Sub>}
       <T weight="bold" size={18} style={{ marginBottom: 8 }}>Waiting for a doctor</T>
@@ -58,7 +58,7 @@ export function MyPatients() {
       <Sub>Patients you treated, and patients who shared their full record with your hospital.</Sub>
       <Field label="Search" value={q} onChangeText={setQ} />
       {list.isLoading ? <Loader /> : !list.data?.length ? <Empty text="No patients yet." /> : list.data.map((p) => (
-        <Pressable key={p.id} onPress={() => router.push(`/patient/${p.id}`)} style={{ paddingVertical: 12, borderBottomWidth: 1, borderColor: colors.line, flexDirection: 'row', gap: 10 }}>
+        <Pressable accessibilityRole="button" key={p.id} onPress={() => router.push(`/patient/${p.id}`)} style={{ paddingVertical: 12, borderBottomWidth: 1, borderColor: colors.line, flexDirection: 'row', gap: 10 }}>
           <View style={{ flex: 1 }}>
             <T weight="bold">{p.firstName} {p.lastName}</T>
             <T size={13} color={colors.muted}>{[p.ageYears !== null ? `${p.ageYears} yrs` : null, p.sex?.toLowerCase(), `${p.consultations} consultation(s)`].filter(Boolean).join(' · ')}</T>

@@ -71,7 +71,7 @@ export function HospitalPatients() {
       <Sub>Patients who have given your hospital access to their records.</Sub>
       <Field label="Search" value={search} onChangeText={setSearch} />
       {q.isLoading ? <Loader /> : !q.data?.length ? <Empty text="No patients have granted access yet." /> : q.data.map((p) => (
-        <Pressable key={p.id} disabled={p.scope !== 'FULL_RECORD'} onPress={() => router.push(`/patient/${p.id}`)} style={{ paddingVertical: 12, borderBottomWidth: 1, borderColor: colors.line }}>
+        <Pressable accessibilityRole="button" key={p.id} disabled={p.scope !== 'FULL_RECORD'} onPress={() => router.push(`/patient/${p.id}`)} style={{ paddingVertical: 12, borderBottomWidth: 1, borderColor: colors.line }}>
           <T weight="bold">{p.firstName} {p.lastName}</T><T size={13} color={colors.muted}>{p.scope === 'FULL_RECORD' ? 'Full record' : 'Consultations only'}{p.lastEncounterAt ? ` · ${timeAgo(p.lastEncounterAt)}` : ''}</T>
         </Pressable>
       ))}
@@ -156,7 +156,7 @@ export function HospitalDoctors() {
                 <View key={i.id} style={{ paddingVertical: 10, borderBottomWidth: 1, borderColor: colors.line, flexDirection: 'row', alignItems: 'center', gap: 8 }}>
                   <View style={{ flex: 1 }}><T weight="bold" size={14}>{i.firstName} {i.lastName} · {i.role === 'ADMIN' ? 'administrator' : 'doctor'}</T><T size={12} color={colors.muted}>{i.email} · {timeAgo(i.createdAt)}</T></View>
                   <Pill label={i.status.toLowerCase()} tone={i.status === 'ACCEPTED' ? 'green' : i.status === 'PENDING' ? 'orange' : 'gray'} />
-                  {i.status === 'PENDING' && <Pressable onPress={() => cancel.mutate(i.id)}><T size={13} style={{ textDecorationLine: 'underline' }}>Cancel</T></Pressable>}
+                  {i.status === 'PENDING' && <Pressable accessibilityRole="button" onPress={() => cancel.mutate(i.id)}><T size={13} style={{ textDecorationLine: 'underline' }}>Cancel</T></Pressable>}
                 </View>
               ))}
               <T size={12} color={colors.muted} style={{ marginTop: 10 }}>Importing a list of doctors (CSV/Excel) is on the SmartDoc website.</T>

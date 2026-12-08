@@ -30,20 +30,20 @@ export function Welcome() {
         <T color={colors.muted} size={14} style={{ textAlign: 'center' }}>{t('brand.tagline')}</T>
       </View>
       <Button title={t('common.getStarted')} onPress={() => setSheet(true)} />
-      <Pressable onPress={() => router.push('/login')} style={{ padding: 16 }}>
+      <Pressable accessibilityRole="button" onPress={() => router.push('/login')} style={{ padding: 16 }}>
         <T style={{ textAlign: 'center' }} color={colors.muted}>{t('landing.haveAccount')} <T weight="bold">{t('landing.loginInstead')}</T></T>
       </Pressable>
-      <Pressable onPress={() => router.push('/help')} style={{ paddingBottom: 12 }}><T size={13} style={{ textAlign: 'center', textDecorationLine: 'underline' }}>Help centre</T></Pressable>
+      <Pressable accessibilityRole="button" onPress={() => router.push('/help')} style={{ paddingBottom: 12 }}><T size={13} style={{ textAlign: 'center', textDecorationLine: 'underline' }}>Help centre</T></Pressable>
       <T size={12} color={colors.muted} style={{ textAlign: 'center' }}>{t('common.emergencyLine')}</T>
       <Modal visible={sheet} transparent animationType="slide" onRequestClose={() => setSheet(false)}>
-        <Pressable style={{ flex: 1, backgroundColor: 'rgba(0,0,0,0.2)' }} onPress={() => setSheet(false)} />
+        <Pressable style={{ flex: 1, backgroundColor: 'rgba(0,0,0,0.2)' }} onPress={() => setSheet(false)} accessibilityLabel="Close" />
         <View style={{ backgroundColor: colors.white, borderTopLeftRadius: 32, borderTopRightRadius: 32, padding: 24, paddingBottom: 40 }}>
           <T weight="bold" size={20} style={{ marginBottom: 12 }}>{t('landing.createAccount')}</T>
           {[
             { title: t('landing.patient'), desc: t('landing.patientDesc'), to: '/register-patient' as const },
             { title: t('landing.hospital'), desc: t('landing.hospitalDesc'), to: '/register-hospital' as const },
           ].map((c, i) => (
-            <Pressable key={c.to} onPress={() => { setSheet(false); router.push(c.to); }} style={{ paddingVertical: 14, borderTopWidth: i ? 1 : 0, borderColor: colors.line }}>
+            <Pressable accessibilityRole="button" key={c.to} onPress={() => { setSheet(false); router.push(c.to); }} style={{ paddingVertical: 14, borderTopWidth: i ? 1 : 0, borderColor: colors.line }}>
               <T weight="bold" size={18}>{c.title}</T><T color={colors.muted} size={14}>{c.desc}</T>
             </Pressable>
           ))}
@@ -108,22 +108,22 @@ export function Login() {
           {useRecovery
             ? <Field label="Recovery code" value={code} onChangeText={(v) => setCode(v.toUpperCase())} autoCapitalize="characters" placeholder="XXXXX-XXXXX" maxLength={11} autoFocus />
             : <Field label={t('auth.code')} value={code} onChangeText={(v) => setCode(v.replace(/\D/g, ''))} keyboardType="number-pad" maxLength={6} autoFocus textContentType="oneTimeCode" />}
-          <Pressable onPress={() => { setUseRecovery(!useRecovery); setCode(''); setError(null); }} style={{ marginBottom: 12 }}>
+          <Pressable accessibilityRole="button" onPress={() => { setUseRecovery(!useRecovery); setCode(''); setError(null); }} style={{ marginBottom: 12 }}>
             <T size={14} style={{ textDecorationLine: 'underline' }}>{useRecovery ? 'Use my authenticator app' : "Can't use your authenticator? Use a recovery code"}</T>
           </Pressable>
-          <Pressable onPress={() => { setMfaToken(null); setCode(''); setUseRecovery(false); }}><T size={13} color={colors.muted}>Use a different account</T></Pressable>
+          <Pressable accessibilityRole="button" onPress={() => { setMfaToken(null); setCode(''); setUseRecovery(false); }}><T size={13} color={colors.muted}>Use a different account</T></Pressable>
         </>
       ) : (
         <>
           <Field label={t('common.email')} value={email} onChangeText={setEmail} autoCapitalize="none" keyboardType="email-address" autoComplete="email" textContentType="emailAddress" />
           <Field label={t('common.password')} value={password} onChangeText={setPassword} secureTextEntry autoComplete="current-password" textContentType="password" />
-          <Pressable onPress={() => router.push('/forgot')}><T size={14} style={{ textAlign: 'right', marginBottom: 20, textDecorationLine: 'underline' }}>{t('auth.forgot')}</T></Pressable>
+          <Pressable accessibilityRole="button" onPress={() => router.push('/forgot')}><T size={14} style={{ textAlign: 'right', marginBottom: 20, textDecorationLine: 'underline' }}>{t('auth.forgot')}</T></Pressable>
         </>
       )}
       <View style={{ flex: 1 }} />
       <Button title={mfaToken ? t('auth.verify') : t('auth.login')} loading={busy} onPress={() => void submit()} />
       {!mfaToken && <SignInAlternatives />}
-      {!mfaToken && <Pressable onPress={() => router.push('/help')} style={{ padding: 14 }}><T size={13} style={{ textAlign: 'center' }} color={colors.muted}>Need help signing in? <T size={13} weight="medium">Help centre</T></T></Pressable>}
+      {!mfaToken && <Pressable accessibilityRole="button" onPress={() => router.push('/help')} style={{ padding: 14 }}><T size={13} style={{ textAlign: 'center' }} color={colors.muted}>Need help signing in? <T size={13} weight="medium">Help centre</T></T></Pressable>}
     </Screen>
   );
 }
@@ -146,7 +146,7 @@ export function RegisterPatient() {
       <Field label={`${t('common.phone')} (${t('common.optional')})`} value={f.phone} onChangeText={set('phone')} keyboardType="phone-pad" placeholder="0803 123 4567" />
       <Field label={t('common.password')} value={f.password} onChangeText={set('password')} secureTextEntry hint={t('auth.passwordHint')} textContentType="newPassword" />
       <View style={{ flexDirection: 'row', gap: 12, alignItems: 'center', marginBottom: 20 }}>
-        <Switch value={consent} onValueChange={setConsent} />
+        <Switch value={consent} onValueChange={setConsent} accessibilityLabel={t('auth.consent')} />
         <T size={13} style={{ flex: 1 }}>{t('auth.consent')}</T>
       </View>
       <Button title={t('landing.createAccount')} loading={busy} disabled={!consent} onPress={async () => {
@@ -179,7 +179,7 @@ function FacilityPicker({ value, onChange }: { value: Facility | null; onChange:
         <T weight="bold">{value.name}</T>
         <T size={13} color={colors.muted}>{[value.lga, value.state].filter(Boolean).join(', ')} · {[value.ownership, value.facilityLevel].filter(Boolean).join(' · ')}</T>
         <T size={12} color={colors.muted}>Facility code {value.facilityCode}</T>
-        <Pressable onPress={() => onChange(null)} style={{ marginTop: 6 }}><T size={13} style={{ textDecorationLine: 'underline' }}>Choose a different facility</T></Pressable>
+        <Pressable accessibilityRole="button" onPress={() => onChange(null)} style={{ marginTop: 6 }}><T size={13} style={{ textDecorationLine: 'underline' }}>Choose a different facility</T></Pressable>
       </View>
     );
   }
@@ -189,7 +189,7 @@ function FacilityPicker({ value, onChange }: { value: Facility | null; onChange:
       {debounced.length >= 2 && (results.isLoading ? <Loader /> : !results.data?.length ? (
         <T size={13} color={colors.muted}>No facility matches “{debounced}”. Check the spelling, or contact SmartDoc support if it is missing.</T>
       ) : results.data.map((f) => (
-        <Pressable key={f.facilityCode} disabled={!f.available} onPress={() => onChange(f)} style={{ paddingVertical: 10, borderBottomWidth: 1, borderColor: colors.line, opacity: f.available ? 1 : 0.55 }}>
+        <Pressable accessibilityRole="button" key={f.facilityCode} disabled={!f.available} onPress={() => onChange(f)} style={{ paddingVertical: 10, borderBottomWidth: 1, borderColor: colors.line, opacity: f.available ? 1 : 0.55 }}>
           <T weight="medium">{f.name}</T>
           <T size={12} color={colors.muted}>{[f.lga, f.state].filter(Boolean).join(', ')} · {f.facilityCode}</T>
           {!f.available && <T size={12} color={colors.red}>Already on SmartDoc or not active in the registry.</T>}
@@ -220,7 +220,7 @@ export function RegisterHospital() {
           <Field label="Phone" value={h.phone} onChangeText={(v) => setH({ ...h, phone: v })} keyboardType="phone-pad" />
           <Field label="Address" value={h.address} onChangeText={(v) => setH({ ...h, address: v })} />
           <Field label="Specialties (comma-separated)" value={h.specialties} onChangeText={(v) => setH({ ...h, specialties: v })} />
-          <View style={{ flexDirection: 'row', gap: 12, alignItems: 'center', marginBottom: 20 }}><Switch value={emergency} onValueChange={setEmergency} /><T size={14}>24-hour emergency services</T></View>
+          <View style={{ flexDirection: 'row', gap: 12, alignItems: 'center', marginBottom: 20 }}><Switch value={emergency} onValueChange={setEmergency} accessibilityLabel="24-hour emergency services" /><T size={14}>24-hour emergency services</T></View>
           <Button title="Continue" onPress={() => setStep(2)} disabled={!facility || !h.email} />
         </>
       ) : (
@@ -229,7 +229,7 @@ export function RegisterHospital() {
           <Field label="Last name" value={a.lastName} onChangeText={(v) => setA({ ...a, lastName: v })} />
           <Field label="Work email" value={a.email} onChangeText={(v) => setA({ ...a, email: v })} autoCapitalize="none" keyboardType="email-address" />
           <Field label="Password" value={a.password} onChangeText={(v) => setA({ ...a, password: v })} secureTextEntry hint="At least 10 characters with upper and lower case, a number and a symbol." />
-          <View style={{ flexDirection: 'row', gap: 12, alignItems: 'center', marginBottom: 20 }}><Switch value={terms} onValueChange={setTerms} /><T size={13} style={{ flex: 1 }}>I’m authorised to register this hospital and accept the terms and data-processing agreement.</T></View>
+          <View style={{ flexDirection: 'row', gap: 12, alignItems: 'center', marginBottom: 20 }}><Switch value={terms} onValueChange={setTerms} accessibilityLabel="I’m authorised to register this hospital and accept the terms" /><T size={13} style={{ flex: 1 }}>I’m authorised to register this hospital and accept the terms and data-processing agreement.</T></View>
           <View style={{ flexDirection: 'row', gap: 12 }}>
             <Button title="Back" variant="secondary" onPress={() => setStep(1)} />
             <Button title="Create account" style={{ flex: 1 }} loading={busy} disabled={!terms} onPress={async () => {
@@ -267,7 +267,7 @@ export function VerifyEmail() {
       {note && <T size={13} color={colors.muted} style={{ marginBottom: 10 }}>{note}</T>}
       {!params.email && <Field label={t('common.email')} value={email} onChangeText={setEmail} autoCapitalize="none" keyboardType="email-address" />}
       <Field label={t('auth.code')} value={code} onChangeText={(v) => setCode(v.replace(/\D/g, ''))} keyboardType="number-pad" maxLength={6} textContentType="oneTimeCode" />
-      <Pressable onPress={async () => { await authService.resendVerification(email).catch(() => undefined); setNote(t('auth.resent')); }}><T style={{ textDecorationLine: 'underline', marginBottom: 20 }}>{t('auth.resend')}</T></Pressable>
+      <Pressable accessibilityRole="button" onPress={async () => { await authService.resendVerification(email).catch(() => undefined); setNote(t('auth.resent')); }}><T style={{ textDecorationLine: 'underline', marginBottom: 20 }}>{t('auth.resend')}</T></Pressable>
       <View style={{ flex: 1 }} />
       <Button title={t('auth.verify')} loading={busy} onPress={async () => {
         setBusy(true);
@@ -362,7 +362,7 @@ export function AcceptInvite() {
       {doctor && <Field label="Specialty (optional)" value={f.specialty} onChangeText={(v) => setF({ ...f, specialty: v })} />}
       <Field label="Phone (urgent case alerts)" value={f.phone} onChangeText={(v) => setF({ ...f, phone: v })} keyboardType="phone-pad" />
       <Field label="Password" value={f.password} onChangeText={(v) => setF({ ...f, password: v })} secureTextEntry hint="At least 10 characters with upper and lower case, a number and a symbol." />
-      <View style={{ flexDirection: 'row', gap: 12, alignItems: 'center', marginBottom: 20 }}><Switch value={terms} onValueChange={setTerms} /><T size={13} style={{ flex: 1 }}>I accept the terms and patient-confidentiality obligations.</T></View>
+      <View style={{ flexDirection: 'row', gap: 12, alignItems: 'center', marginBottom: 20 }}><Switch value={terms} onValueChange={setTerms} accessibilityLabel="I accept the terms and patient-confidentiality obligations" /><T size={13} style={{ flex: 1 }}>I accept the terms and patient-confidentiality obligations.</T></View>
       <Button title="Create account" loading={busy} disabled={!terms} onPress={async () => {
         setBusy(true);
         try {

@@ -108,7 +108,7 @@ export function Appointments() {
       <SectionTitle>{isDoctor ? 'Add 4 × 30-minute slots' : t('appointments.book')}</SectionTitle>
       {!isDoctor ? (
         <>
-          {doctors.data?.map((d) => <Pressable key={d.id} onPress={() => setDoctorId(d.id)} style={{ padding: 10, borderRadius: 8, marginBottom: 6, backgroundColor: doctorId === d.id ? colors.ink : colors.surface }}><T color={doctorId === d.id ? colors.white : colors.ink}>Dr {d.firstName} {d.lastName}{d.specialty ? ` · ${d.specialty}` : ''}</T></Pressable>)}
+          {doctors.data?.map((d) => <Pressable accessibilityRole="button" key={d.id} onPress={() => setDoctorId(d.id)} style={{ padding: 10, borderRadius: 8, marginBottom: 6, backgroundColor: doctorId === d.id ? colors.ink : colors.surface }}><T color={doctorId === d.id ? colors.white : colors.ink}>Dr {d.firstName} {d.lastName}{d.specialty ? ` · ${d.specialty}` : ''}</T></Pressable>)}
           {!!doctorId && (slots.isLoading ? <Loader /> : !slots.data?.filter((s) => !s.booked).length ? <T color={colors.muted}>No open times in the next 30 days.</T> : (
             <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 8, marginTop: 8 }}>{slots.data.filter((s) => !s.booked).map((s) => <Button key={s.id} title={fmtDateTime(s.startsAt)} variant="secondary" loading={book.isPending && book.variables?.slotId === s.id} onPress={() => book.mutate({ slotId: s.id })} />)}</View>
           ))}
@@ -132,12 +132,12 @@ export function Notifications() {
     <Screen>
       <View style={{ flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center' }}>
         <H1>Notifications</H1>
-        <Pressable onPress={() => readAll.mutate()}><T size={13} style={{ textDecorationLine: 'underline' }}>Mark all read</T></Pressable>
+        <Pressable accessibilityRole="button" onPress={() => readAll.mutate()}><T size={13} style={{ textDecorationLine: 'underline' }}>Mark all read</T></Pressable>
       </View>
       {q.isLoading ? <Loader /> : !q.data?.items.length ? <Empty text="Nothing yet." /> : q.data.items.map((n) => {
         const d = (n.data ?? {}) as { encounterId?: string; ticketId?: string };
         const open = d.encounterId ? () => router.push(`/consultation/${d.encounterId}`) : d.ticketId ? () => router.push(`/support/${d.ticketId}`) : undefined;
-        return <Pressable key={n.id} onPress={open} style={{ paddingVertical: 12, borderBottomWidth: 1, borderColor: colors.line }}><T weight={n.readAt ? 'regular' : 'bold'}>{n.title}</T><T size={13} color={colors.muted}>{n.body} · {timeAgo(n.createdAt)}</T></Pressable>;
+        return <Pressable accessibilityRole="button" key={n.id} onPress={open} style={{ paddingVertical: 12, borderBottomWidth: 1, borderColor: colors.line }}><T weight={n.readAt ? 'regular' : 'bold'}>{n.title}</T><T size={13} color={colors.muted}>{n.body} · {timeAgo(n.createdAt)}</T></Pressable>;
       })}
     </Screen>
   );

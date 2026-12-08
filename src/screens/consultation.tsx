@@ -30,7 +30,7 @@ function VoiceNote({ attachmentId }: { attachmentId: string }) {
   const [url, setUrl] = useState<string | null>(null);
   const player = useAudioPlayer(url ? { uri: url } : null);
   return (
-    <Pressable onPress={async () => { if (!url) setUrl(await filesService.url(attachmentId)); else { player.seekTo(0); player.play(); } }} style={{ paddingVertical: 4 }}>
+    <Pressable accessibilityRole="button" onPress={async () => { if (!url) setUrl(await filesService.url(attachmentId)); else { player.seekTo(0); player.play(); } }} style={{ paddingVertical: 4 }}>
       <T weight="medium">{url ? '▶ Play voice note' : '▶ Load voice note'}</T>
     </Pressable>
   );
@@ -45,7 +45,7 @@ function Photo({ attachmentId }: { attachmentId: string }) {
 function VideoMessage({ attachmentId }: { attachmentId: string }) {
   const [url, setUrl] = useState<string | null>(null);
   const player = useVideoPlayer(url ? { uri: url } : null);
-  if (!url) return <Pressable onPress={async () => setUrl(await filesService.url(attachmentId))} style={{ paddingVertical: 4 }}><T weight="medium">▶ Load video</T></Pressable>;
+  if (!url) return <Pressable accessibilityRole="button" onPress={async () => setUrl(await filesService.url(attachmentId))} style={{ paddingVertical: 4 }}><T weight="medium">▶ Load video</T></Pressable>;
   return <VideoView player={player} style={{ width: 220, height: 280, borderRadius: 8, backgroundColor: '#000' }} nativeControls contentFit="contain" />;
 }
 
@@ -221,10 +221,10 @@ export function Consultation() {
     <SafeAreaView style={{ flex: 1, backgroundColor: colors.white }} edges={['top', 'bottom']}>
       <KeyboardAvoidingView style={{ flex: 1 }} behavior={Platform.OS === 'ios' ? 'padding' : undefined}>
         <View style={{ flexDirection: 'row', alignItems: 'center', gap: 10, padding: 12, borderBottomWidth: 1, borderColor: colors.line }}>
-          <Pressable onPress={() => router.back()} accessibilityLabel={t('common.back')}><T size={22}>←</T></Pressable>
+          <Pressable onPress={() => router.back()} accessibilityRole="button" accessibilityLabel={t('common.back')}><T size={22}>←</T></Pressable>
           <View style={{ flex: 1 }}><T weight="bold" numberOfLines={1}>{title}</T><View style={{ flexDirection: 'row', gap: 6, marginTop: 2 }}><StatusPill status={e.status} /><TriagePill level={e.triageLevel} /></View></View>
-          {e.status === 'WITH_DOCTOR' && participant && (<><Pressable onPress={() => startCall.mutate('AUDIO')} style={{ padding: 6 }}><T size={20}>📞</T></Pressable><Pressable onPress={() => startCall.mutate('VIDEO')} style={{ padding: 6 }}><T size={20}>🎥</T></Pressable></>)}
-          {me.role !== 'PATIENT' && <Pressable onPress={() => setPanel(true)} style={{ padding: 6 }}><T weight="medium" size={13}>Case</T></Pressable>}
+          {e.status === 'WITH_DOCTOR' && participant && (<><Pressable onPress={() => startCall.mutate('AUDIO')} style={{ padding: 6 }} accessibilityRole="button" accessibilityLabel={t('chat.voiceCall')}><T size={20}>📞</T></Pressable><Pressable onPress={() => startCall.mutate('VIDEO')} style={{ padding: 6 }} accessibilityRole="button" accessibilityLabel={t('chat.videoCall')}><T size={20}>🎥</T></Pressable></>)}
+          {me.role !== 'PATIENT' && <Pressable accessibilityRole="button" onPress={() => setPanel(true)} style={{ padding: 6 }}><T weight="medium" size={13}>Case</T></Pressable>}
           {isPatient && e.status !== 'CLOSED' && (
             <Pressable
               onPress={toggleVoiceReplies}
@@ -241,7 +241,7 @@ export function Consultation() {
         {e.triageLevel === 'RED' && e.status !== 'CLOSED' && me.role === 'PATIENT' && (
           <View style={{ backgroundColor: colors.red, padding: 14, flexDirection: 'row', alignItems: 'center', gap: 10 }}>
             <View style={{ flex: 1 }}><T weight="bold" color={colors.white}>{t('chat.emergencyTitle')}</T><T size={13} color={colors.white}>{t('chat.emergencyBody')}</T></View>
-            <Pressable onPress={() => void Linking.openURL('tel:112')} style={{ backgroundColor: colors.white, paddingHorizontal: 14, paddingVertical: 10, borderRadius: 8 }}><T weight="bold" color={colors.red}>{t('chat.call112')}</T></Pressable>
+            <Pressable accessibilityRole="button" onPress={() => void Linking.openURL('tel:112')} style={{ backgroundColor: colors.white, paddingHorizontal: 14, paddingVertical: 10, borderRadius: 8 }}><T weight="bold" color={colors.red}>{t('chat.call112')}</T></Pressable>
           </View>
         )}
         {!online && <View style={{ backgroundColor: '#fffaeb', padding: 8 }}><T size={13} color="#93370d">{t('chat.offline')}</T></View>}
@@ -276,18 +276,18 @@ export function Consultation() {
 
         {participant && e.canMessage && (
           <View style={{ flexDirection: 'row', alignItems: 'flex-end', gap: 8, padding: 10, borderTopWidth: 1, borderColor: colors.line }}>
-            <Pressable onPress={() => void pickPhoto()} style={{ padding: 10 }} accessibilityLabel={t('chat.attachPhoto')}><T size={20}>📎</T></Pressable>
+            <Pressable onPress={() => void pickPhoto()} style={{ padding: 10 }} accessibilityRole="button" accessibilityLabel={t('chat.attachPhoto')}><T size={20}>📎</T></Pressable>
             {recording ? <View style={{ flex: 1, padding: 12, backgroundColor: colors.redBg, borderRadius: 22 }}><T color={colors.red}>{t('chat.recording')}</T></View> : (
-              <TextInput value={text} onChangeText={setText} placeholder={isDoctor ? 'Write a message to the patient…' : t('chat.placeholder')} placeholderTextColor={colors.muted} multiline style={{ flex: 1, maxHeight: 120, backgroundColor: colors.surface, borderRadius: 22, paddingHorizontal: 16, paddingVertical: 10, fontSize: 16, borderWidth: 1, borderColor: colors.line }} />
+              <TextInput value={text} onChangeText={setText} placeholder={isDoctor ? 'Write a message to the patient…' : t('chat.placeholder')} placeholderTextColor={colors.muted} accessibilityLabel={isDoctor ? 'Message to the patient' : t('chat.placeholder')} multiline style={{ flex: 1, maxHeight: 120, backgroundColor: colors.surface, borderRadius: 22, paddingHorizontal: 16, paddingVertical: 10, fontSize: 16, borderWidth: 1, borderColor: colors.line }} />
             )}
             {text.trim() && !recording ? (
-              <Pressable onPress={() => { const v = text.trim(); setText(''); void queue({ key: Crypto.randomUUID(), encounterId: id, kind: 'text', text: v }); }} style={{ width: 44, height: 44, borderRadius: 22, backgroundColor: colors.ink, alignItems: 'center', justifyContent: 'center' }} accessibilityLabel={t('common.send')}><T color={colors.white}>➤</T></Pressable>
+              <Pressable onPress={() => { const v = text.trim(); setText(''); void queue({ key: Crypto.randomUUID(), encounterId: id, kind: 'text', text: v }); }} style={{ width: 44, height: 44, borderRadius: 22, backgroundColor: colors.ink, alignItems: 'center', justifyContent: 'center' }} accessibilityRole="button" accessibilityLabel={t('common.send')}><T color={colors.white}>➤</T></Pressable>
             ) : (
-              <Pressable onPress={() => void toggleRecording()} style={{ width: 44, height: 44, borderRadius: 22, backgroundColor: recording ? colors.red : colors.ink, alignItems: 'center', justifyContent: 'center' }} accessibilityLabel={recording ? t('chat.stopRecording') : t('chat.record')}><T color={colors.white}>{recording ? '■' : '🎤'}</T></Pressable>
+              <Pressable onPress={() => void toggleRecording()} style={{ width: 44, height: 44, borderRadius: 22, backgroundColor: recording ? colors.red : colors.ink, alignItems: 'center', justifyContent: 'center' }} accessibilityRole="button" accessibilityLabel={recording ? t('chat.stopRecording') : t('chat.record')}><T color={colors.white}>{recording ? '■' : '🎤'}</T></Pressable>
             )}
           </View>
         )}
-        {participant && e.status !== 'CLOSED' && <Pressable onPress={() => Alert.alert(t('chat.confirmEnd'), '', [{ text: t('common.cancel') }, { text: t('chat.endConsultation'), style: 'destructive', onPress: () => close.mutate() }])}><T size={12} color={colors.muted} style={{ textAlign: 'center', paddingBottom: 6, textDecorationLine: 'underline' }}>{t('chat.endConsultation')}</T></Pressable>}
+        {participant && e.status !== 'CLOSED' && <Pressable accessibilityRole="button" onPress={() => Alert.alert(t('chat.confirmEnd'), '', [{ text: t('common.cancel') }, { text: t('chat.endConsultation'), style: 'destructive', onPress: () => close.mutate() }])}><T size={12} color={colors.muted} style={{ textAlign: 'center', paddingBottom: 6, textDecorationLine: 'underline' }}>{t('chat.endConsultation')}</T></Pressable>}
       </KeyboardAvoidingView>
       {me.role !== 'PATIENT' && <CasePanel open={panel} onClose={() => setPanel(false)} encounterId={id} status={e.status} patientId={e.patient.id} />}
     </SafeAreaView>
@@ -312,7 +312,7 @@ function CasePanel({ open, onClose, encounterId, status, patientId }: { open: bo
   return (
     <Modal visible={open} animationType="slide" onRequestClose={onClose} presentationStyle="pageSheet">
       <SafeAreaView style={{ flex: 1 }}>
-        <View style={{ flexDirection: 'row', justifyContent: 'space-between', padding: 16 }}><T weight="bold" size={18}>Case</T><Pressable onPress={onClose}><T size={22}>×</T></Pressable></View>
+        <View style={{ flexDirection: 'row', justifyContent: 'space-between', padding: 16 }}><T weight="bold" size={18}>Case</T><Pressable accessibilityRole="button" accessibilityLabel="Close" onPress={onClose}><T size={22}>×</T></Pressable></View>
         <ScrollView contentContainerStyle={{ padding: 16, gap: 14 }}>
           <Card>
             <T weight="bold" style={{ marginBottom: 6 }}>Handover note</T>
@@ -330,7 +330,7 @@ function CasePanel({ open, onClose, encounterId, status, patientId }: { open: bo
           {status === 'WITH_DOCTOR' && (
             <Card>
               <T weight="bold" style={{ marginBottom: 6 }}>Change triage</T>
-              <View style={{ flexDirection: 'row', gap: 6, marginBottom: 10 }}>{(['RED', 'ORANGE', 'YELLOW', 'GREEN'] as const).map((l) => <Pressable key={l} onPress={() => setLevel(l)} style={{ padding: 8, borderRadius: 6, backgroundColor: level === l ? colors.ink : colors.white }}><T size={12} color={level === l ? colors.white : colors.ink}>{l}</T></Pressable>)}</View>
+              <View style={{ flexDirection: 'row', gap: 6, marginBottom: 10 }}>{(['RED', 'ORANGE', 'YELLOW', 'GREEN'] as const).map((l) => <Pressable accessibilityRole="button" key={l} accessibilityState={{ selected: level === l }} onPress={() => setLevel(l)} style={{ padding: 8, borderRadius: 6, backgroundColor: level === l ? colors.ink : colors.white }}><T size={12} color={level === l ? colors.white : colors.ink}>{l}</T></Pressable>)}</View>
               <Field label="Reason" value={why} onChangeText={setWhy} />
               <Button title="Save triage" disabled={why.trim().length < 3} loading={triage.isPending} onPress={() => triage.mutate({ level, rationale: why })} />
             </Card>
@@ -347,7 +347,7 @@ function CasePanel({ open, onClose, encounterId, status, patientId }: { open: bo
                 <T size={13} weight="medium" style={{ marginBottom: 6 }}>Dose reminders</T>
                 <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 6, marginBottom: 12 }}>
                   {[0, 1, 2, 3, 4].map((n) => (
-                    <Pressable key={n} onPress={() => setItem({ ...item, timesPerDay: n })} style={{ paddingHorizontal: 12, paddingVertical: 7, borderRadius: 16, backgroundColor: item.timesPerDay === n ? colors.ink : colors.surface }}>
+                    <Pressable accessibilityRole="button" key={n} accessibilityState={{ selected: item.timesPerDay === n }} onPress={() => setItem({ ...item, timesPerDay: n })} style={{ paddingHorizontal: 12, paddingVertical: 7, borderRadius: 16, backgroundColor: item.timesPerDay === n ? colors.ink : colors.surface }}>
                       <T size={13} color={item.timesPerDay === n ? colors.white : colors.ink}>{n === 0 ? 'None' : `${n}× a day`}</T>
                     </Pressable>
                   ))}
@@ -362,7 +362,7 @@ function CasePanel({ open, onClose, encounterId, status, patientId }: { open: bo
               {followUps.data?.map((f) => <T key={f.id} size={13}>• {f.status.toLowerCase()} · {fmtDateTime(f.dueAt)}{f.note ? ` · ${f.note}` : ''}</T>)}
               <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 6, marginVertical: 8 }}>
                 {[1, 3, 7, 14, 30].map((d) => (
-                  <Pressable key={d} onPress={() => setAfterDays(d)} style={{ paddingHorizontal: 12, paddingVertical: 7, borderRadius: 16, backgroundColor: afterDays === d ? colors.ink : colors.surface }}>
+                  <Pressable accessibilityRole="button" key={d} accessibilityState={{ selected: afterDays === d }} onPress={() => setAfterDays(d)} style={{ paddingHorizontal: 12, paddingVertical: 7, borderRadius: 16, backgroundColor: afterDays === d ? colors.ink : colors.surface }}>
                     <T size={13} color={afterDays === d ? colors.white : colors.ink}>In {d} day{d > 1 ? 's' : ''}</T>
                   </Pressable>
                 ))}

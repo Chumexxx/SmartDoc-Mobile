@@ -12,6 +12,25 @@ let enabled = false;
 
 const stripUrl = (url: string) => url.split(/[?#]/)[0];
 
+/** Removes anything that could identify a patient or grant access before an event leaves the phone. */
+export function scrubEvent<E extends Sentry.ErrorEvent>(event: E): E {
+  if (event.request) {
+    delete event.request.cookies;
+    delete event.request.data;
+    delete event.request.query_string;
+    if (event.request.url) event.request.url = stripUrl(event.request.url);
+  }
+  if (event.user) event.user = { id: event.user.id, ...(event.user.role ? { role: event.user.role } : {}) };
+  return event;
+}
+
+/** Console output can contain anything, so it is never sent; URLs keep their path only. */
+export function scrubBreadcrumb(crumb: Sentry.Breadcrumb): Sentry.Breadcrumb | null {
+  if (crumb.category === 'console') return null;
+  if (crumb.data) for (const k of ['url', 'from', 'to']) if (typeof crumb.data[k] === 'string') crumb.data[k] = stripUrl(crumb.data[k] as string);
+  return crumb;
+}
+
 export function initMonitoring() {
   if (!DSN) return;
   Sentry.init({
@@ -22,21 +41,8 @@ export function initMonitoring() {
     attachScreenshot: false,
     attachViewHierarchy: false,
     sendDefaultPii: false,
-    beforeSend(event) {
-      if (event.request) {
-        delete event.request.cookies;
-        delete event.request.data;
-        delete event.request.query_string;
-        if (event.request.url) event.request.url = stripUrl(event.request.url);
-      }
-      if (event.user) event.user = { id: event.user.id, ...(event.user.role ? { role: event.user.role } : {}) };
-      return event;
-    },
-    beforeBreadcrumb(crumb) {
-      if (crumb.category === 'console') return null;
-      if (crumb.data) for (const k of ['url', 'from', 'to']) if (typeof crumb.data[k] === 'string') crumb.data[k] = stripUrl(crumb.data[k] as string);
-      return crumb;
-    },
+    beforeSend: scrubEvent,
+    beforeBreadcrumb: scrubBreadcrumb,
   });
   enabled = true;
 }

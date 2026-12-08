@@ -39,7 +39,7 @@ export function Field({ label, error, hint, ...input }: TextInputProps & { label
   return (
     <View style={{ marginBottom: 14 }}>
       <T weight="medium" size={14} style={{ marginBottom: 6 }}>{label}</T>
-      <TextInput placeholderTextColor={colors.muted} {...input} accessibilityLabel={label} style={[s.input, error ? { borderColor: colors.red } : null, input.multiline ? { minHeight: 88, textAlignVertical: 'top' } : null]} />
+      <TextInput placeholderTextColor={colors.muted} {...input} accessibilityLabel={label || input.accessibilityLabel || input.placeholder} style={[s.input, error ? { borderColor: colors.red } : null, input.multiline ? { minHeight: 88, textAlignVertical: 'top' } : null]} />
       {hint && !error ? <T size={12} color={colors.muted} style={{ marginTop: 4 }}>{hint}</T> : null}
       {error ? <T size={12} color={colors.red} style={{ marginTop: 4 }}>{error}</T> : null}
     </View>
@@ -47,7 +47,7 @@ export function Field({ label, error, hint, ...input }: TextInputProps & { label
 }
 
 export function Card({ children, style, onPress }: { children: ReactNode; style?: StyleProp<ViewStyle>; onPress?: () => void }) {
-  if (onPress) return <Pressable onPress={onPress} style={({ pressed }) => [s.card, pressed && { opacity: 0.8 }, style]}>{children}</Pressable>;
+  if (onPress) return <Pressable accessibilityRole="button" onPress={onPress} style={({ pressed }) => [s.card, pressed && { opacity: 0.8 }, style]}>{children}</Pressable>;
   return <View style={[s.card, style]}>{children}</View>;
 }
 
